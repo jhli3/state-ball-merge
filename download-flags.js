@@ -3,7 +3,7 @@ const path = require('path');
 const https = require('https');
 
 // Array of all 50 states in order from smallest to largest
-const STATES = [
+const US_STATES = [
   "Rhode Island", "Delaware", "Connecticut", "New Jersey", "New Hampshire",
   "Vermont", "Massachusetts", "Hawaii", "Maryland", "West Virginia",
   "South Carolina", "Maine", "Indiana", "Kentucky", "Tennessee",
@@ -15,6 +15,16 @@ const STATES = [
   "Wyoming", "Oregon", "Colorado", "Nevada", "Arizona",
   "New Mexico", "Montana", "California", "Texas", "Alaska"
 ];
+
+// Canada's 10 provinces + 3 territories, smallest to largest (total area).
+// None of these collide with a U.S. state name, so they share /assets.
+const CA_PROVINCES = [
+  "Prince Edward Island", "Nova Scotia", "New Brunswick", "Newfoundland and Labrador",
+  "Yukon", "Manitoba", "Saskatchewan", "Alberta", "British Columbia",
+  "Ontario", "Northwest Territories", "Quebec", "Nunavut"
+];
+
+const STATES = [...US_STATES, ...CA_PROVINCES];
 
 // Direct clean SVG source mapping from Wikimedia Commons
 const WIKI_SLUGS = {
@@ -67,7 +77,21 @@ const WIKI_SLUGS = {
   "Montana": "Flag_of_Montana.svg",
   "California": "Flag_of_California.svg",
   "Texas": "Flag_of_Texas.svg",
-  "Alaska": "Flag_of_Alaska.svg"
+  "Alaska": "Flag_of_Alaska.svg",
+
+  "Prince Edward Island": "Flag_of_Prince_Edward_Island.svg",
+  "Nova Scotia": "Flag_of_Nova_Scotia.svg",
+  "New Brunswick": "Flag_of_New_Brunswick.svg",
+  "Newfoundland and Labrador": "Flag_of_Newfoundland_and_Labrador.svg",
+  "Yukon": "Flag_of_Yukon.svg",
+  "Manitoba": "Flag_of_Manitoba.svg",
+  "Saskatchewan": "Flag_of_Saskatchewan.svg",
+  "Alberta": "Flag_of_Alberta.svg",
+  "British Columbia": "Flag_of_British_Columbia.svg",
+  "Ontario": "Flag_of_Ontario.svg",
+  "Northwest Territories": "Flag_of_the_Northwest_Territories.svg",
+  "Quebec": "Flag_of_Quebec.svg",
+  "Nunavut": "Flag_of_Nunavut.svg"
 };
 
 const assetsDir = path.join(__dirname, 'assets');
@@ -133,7 +157,7 @@ async function downloadSVG(state) {
       }
 
       const text = body.slice(0, 200).toString('utf8').trimStart();
-      if (!text.startsWith('<?xml') && !text.startsWith('<svg')) {
+      if (!text.startsWith('<?xml') && !text.startsWith('<svg') && !text.startsWith('<!DOCTYPE svg')) {
         return { state, ok: false, reason: 'response was not an SVG (unexpected content)' };
       }
 
@@ -200,7 +224,7 @@ async function run() {
 
   const totalHave = skipped.length + succeeded.length;
   if (totalHave === TOTAL) {
-    console.log(`\n🎉 All ${TOTAL} state flag SVGs are present in /assets.`);
+    console.log(`\n🎉 All ${TOTAL} state/province flag SVGs are present in /assets.`);
   } else {
     console.log(`\n${totalHave}/${TOTAL} flags in /assets. Run again to retry the ${TOTAL - totalHave} missing.`);
   }

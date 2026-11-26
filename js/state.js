@@ -10,6 +10,7 @@ window.Game = window.Game || {};
 Game.state = {
   TIERS: [],
   unlockedSet: new Set([0]),
+  country: 'us', // key into Game.config.COUNTRIES — 'us' | 'canada'
   selectedStateNames: null,
 
   currentTier: 0,

@@ -4,8 +4,11 @@
 (function() {
   // Restore whatever was in the container last time, if anything was saved.
   if (!Game.core.loadGameState()) {
-    Game.core.resetGame(Game.config.MASTER_STATE_NAMES.filter(name => Game.state.selectedStateNames.has(name)));
+    Game.core.resetGame(Game.config.selectedNamesInOrder());
   }
+  // A restored save can switch the country (it records its own), so the
+  // country-dependent labels get refreshed after it's been read.
+  Game.ui.refreshCountryUI();
 
   Matter.Runner.run(Matter.Runner.create(), Game.physics.engine);
   Matter.Render.run(Game.physics.render);

@@ -1,7 +1,8 @@
-// Master state list, region presets, and tier construction. Nothing in here
-// depends on the game being in progress — it's pure data + data-shaping.
+// Master state/province lists, region presets, and tier construction.
+// Nothing in here depends on the game being in progress — it's pure data +
+// data-shaping.
 Game.config = (function() {
-  const MASTER_STATE_NAMES = [
+  const US_STATE_NAMES = [
     "Rhode Island", "Delaware", "Connecticut", "New Jersey", "New Hampshire",
     "Vermont", "Massachusetts", "Hawaii", "Maryland", "West Virginia",
     "South Carolina", "Maine", "Indiana", "Kentucky", "Tennessee",
@@ -12,6 +13,16 @@ Game.config = (function() {
     "Nebraska", "Kansas", "Idaho", "Utah", "Minnesota",
     "Wyoming", "Oregon", "Colorado", "Nevada", "Arizona",
     "New Mexico", "Montana", "California", "Texas", "Alaska"
+  ];
+
+  // Canada's 10 provinces + 3 territories, smallest to largest by total
+  // area (the same ordering the U.S. list uses). No name collides with a
+  // U.S. state, so every name-keyed table (flag assets, edge colors,
+  // state-shapes.js outlines) can hold both countries side by side.
+  const CA_PROVINCE_NAMES = [
+    "Prince Edward Island", "Nova Scotia", "New Brunswick", "Newfoundland and Labrador",
+    "Yukon", "Manitoba", "Saskatchewan", "Alberta", "British Columbia",
+    "Ontario", "Northwest Territories", "Quebec", "Nunavut"
   ];
 
   // Backdrop color for each flag, used by render.js to fill the hexagon's cut
@@ -40,7 +51,13 @@ Game.config = (function() {
     "Minnesota": "#002d5d", "Wyoming": "#bf0a30", "Oregon": "#01017f",
     "Colorado": "#00205b", "Nevada": "#0033ab", "Arizona": "#bf0a30",
     "New Mexico": "#ffd700", "Montana": "#002a86", "California": "#ffffff",
-    "Texas": "#00205b", "Alaska": "#0f204b"
+    "Texas": "#00205b", "Alaska": "#0f204b",
+
+    "Prince Edward Island": "#d54040", "Nova Scotia": "#0047b6", "New Brunswick": "#c8102e",
+    "Newfoundland and Labrador": "#ffffff", "Yukon": "#187b01", "Manitoba": "#c8102e",
+    "Saskatchewan": "#076a21", "Alberta": "#0d3692", "British Columbia": "#d22630",
+    "Ontario": "#c8102e", "Northwest Territories": "#2a317d", "Quebec": "#003da5",
+    "Nunavut": "#fdd500"
   };
 
   const STATE_REGIONS = {
@@ -50,7 +67,43 @@ Game.config = (function() {
     West: ["Alaska", "Arizona", "California", "Colorado", "Hawaii", "Idaho", "Montana", "Nevada", "New Mexico", "Oregon", "Utah", "Washington", "Wyoming"]
   };
 
-  const STATE_SELECTION_STORAGE_KEY = 'smm-selected-states';
+  // Every preset needs at least MIN_SELECTED_STATES entries, or picking it
+  // would leave Apply disabled — which is why Ontario/Quebec aren't their own
+  // two-province "Central" preset.
+  const PROVINCE_REGIONS = {
+    Atlantic: ["Prince Edward Island", "Nova Scotia", "New Brunswick", "Newfoundland and Labrador"],
+    Prairies: ["Manitoba", "Saskatchewan", "Alberta"],
+    Provinces: CA_PROVINCE_NAMES.filter(n => !["Yukon", "Northwest Territories", "Nunavut"].includes(n)),
+    Territories: ["Yukon", "Northwest Territories", "Nunavut"]
+  };
+
+  // One entry per playable country. `noun`/`nounPlural` label the
+  // selection UI ("Choose Provinces", "Select at least 3 provinces") and the
+  // outline shape option. Each country remembers its own selection under
+  // its own storage key — the U.S. one keeps the original key so existing
+  // players' saved picks carry over.
+  const COUNTRIES = {
+    us: {
+      label: 'U.S.',
+      emoji: '🇺🇸',
+      noun: 'State',
+      nounPlural: 'States',
+      names: US_STATE_NAMES,
+      regions: STATE_REGIONS,
+      selectionStorageKey: 'smm-selected-states'
+    },
+    canada: {
+      label: 'Canada',
+      emoji: '🇨🇦',
+      noun: 'Province',
+      nounPlural: 'Provinces',
+      names: CA_PROVINCE_NAMES,
+      regions: PROVINCE_REGIONS,
+      selectionStorageKey: 'smm-selected-provinces'
+    }
+  };
+
+  const COUNTRY_STORAGE_KEY = 'smm-country';
   const MIN_SELECTED_STATES = 3;
 
   // --- Canvas size: computed once at load from the available viewport, so
@@ -80,19 +133,46 @@ Game.config = (function() {
 
   const { WIDTH, HEIGHT } = computeCanvasSize();
 
-  function loadSelectedStateNames() {
+  function loadCountry() {
     try {
-      const raw = localStorage.getItem(STATE_SELECTION_STORAGE_KEY);
+      const saved = localStorage.getItem(COUNTRY_STORAGE_KEY);
+      if (COUNTRIES[saved]) return saved;
+    } catch (e) { /* ignore */ }
+    return 'us';
+  }
+
+  function saveCountry(country) {
+    try { localStorage.setItem(COUNTRY_STORAGE_KEY, country); } catch (e) { /* ignore */ }
+  }
+
+  // The current country's entry in COUNTRIES — every caller that used to
+  // read the one U.S.-only master list now goes through this.
+  function activeCountry() {
+    return COUNTRIES[Game.state.country];
+  }
+
+  function loadSelectedStateNames(country) {
+    const { names, selectionStorageKey } = COUNTRIES[country];
+    try {
+      const raw = localStorage.getItem(selectionStorageKey);
       if (raw) {
-        const saved = JSON.parse(raw).filter(name => MASTER_STATE_NAMES.includes(name));
+        const saved = JSON.parse(raw).filter(name => names.includes(name));
         if (saved.length >= MIN_SELECTED_STATES) return new Set(saved);
       }
     } catch (e) { /* ignore malformed storage */ }
-    return new Set(MASTER_STATE_NAMES);
+    return new Set(names);
   }
 
   function saveSelectedStateNames(set) {
-    localStorage.setItem(STATE_SELECTION_STORAGE_KEY, JSON.stringify([...set]));
+    try {
+      localStorage.setItem(activeCountry().selectionStorageKey, JSON.stringify([...set]));
+    } catch (e) { /* ignore */ }
+  }
+
+  // The current selection in smallest-to-largest order — what buildTiers()
+  // expects, since a Set only remembers insertion order.
+  function selectedNamesInOrder() {
+    return activeCountry().names.filter(name => Game.state.selectedStateNames.has(name));
   }
 
   // Growth curve for tier radii: a lower exponent than the original 1.35
@@ -130,15 +210,19 @@ Game.config = (function() {
   }
 
   return {
-    MASTER_STATE_NAMES,
-    STATE_REGIONS,
+    COUNTRIES,
     MIN_SELECTED_STATES,
     WIDTH,
     HEIGHT,
+    loadCountry,
+    saveCountry,
+    activeCountry,
     loadSelectedStateNames,
     saveSelectedStateNames,
+    selectedNamesInOrder,
     buildTiers
   };
 })();
 
-Game.state.selectedStateNames = Game.config.loadSelectedStateNames();
+Game.state.country = Game.config.loadCountry();
+Game.state.selectedStateNames = Game.config.loadSelectedStateNames(Game.state.country);

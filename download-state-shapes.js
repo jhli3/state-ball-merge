@@ -1,14 +1,12 @@
 // One-off script (mirrors download-flags.js) that builds js/state-shapes.js —
-// a simplified, normalized outline for each U.S. state, used by the "State"
-// marble shape in render.js/physics.js. Not loaded by index.html itself;
+// a simplified, normalized outline for each U.S. state and Canadian
+// province/territory, used by the "State" marble shape in render.js/physics.js. Not loaded by index.html itself;
 // run this manually (`node download-state-shapes.js`) to regenerate the
 // data file if the source boundaries or simplification tuning ever change.
 const fs = require('fs');
 const path = require('path');
 
-const GEOJSON_URL = 'https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json';
-
-const STATES = [
+const US_STATES = [
   "Rhode Island", "Delaware", "Connecticut", "New Jersey", "New Hampshire",
   "Vermont", "Massachusetts", "Hawaii", "Maryland", "West Virginia",
   "South Carolina", "Maine", "Indiana", "Kentucky", "Tennessee",
@@ -19,6 +17,27 @@ const STATES = [
   "Nebraska", "Kansas", "Idaho", "Utah", "Minnesota",
   "Wyoming", "Oregon", "Colorado", "Nevada", "Arizona",
   "New Mexico", "Montana", "California", "Texas", "Alaska"
+];
+
+const CA_PROVINCES = [
+  "Prince Edward Island", "Nova Scotia", "New Brunswick", "Newfoundland and Labrador",
+  "Yukon", "Manitoba", "Saskatchewan", "Alberta", "British Columbia",
+  "Ontario", "Northwest Territories", "Quebec", "Nunavut"
+];
+
+// One entry per country. `aliases` maps a name as the game spells it to the
+// name the source data uses, where the two differ.
+const SOURCES = [
+  {
+    url: 'https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json',
+    names: US_STATES,
+    aliases: {}
+  },
+  {
+    url: 'https://raw.githubusercontent.com/codeforgermany/click_that_hood/main/public/data/canada.geojson',
+    names: CA_PROVINCES,
+    aliases: { "Yukon": "Yukon Territory" }
+  }
 ];
 
 // Signed area (shoelace) — positive/negative tells winding direction, and
@@ -178,11 +197,56 @@ function convexHull(points) {
   return lower.concat(upper);
 }
 
+// Topology-preserving Visvalingam-Whyatt: repeatedly drops whichever vertex
+// contributes the least area to the outline (the smallest triangle with its
+// two neighbors), skipping any removal whose new shortcut edge would cross
+// another edge. Slower than Douglas-Peucker, but it can never introduce a
+// self-intersection — which matters for fjord-riddled coastlines (British
+// Columbia, the Northwest Territories) where Douglas-Peucker produces a
+// crossing at every useful epsilon, and backing off until it doesn't
+// leaves hundreds of points, far too many for a physics body.
+function visvalingamSimple(points, targetMax) {
+  const pts = [...points];
+  const triArea = (a, b, c) => Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2;
+
+  function canRemove(i) {
+    const n = pts.length;
+    const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n];
+    for (let j = 0; j < n; j++) {
+      // Skip the two edges being replaced and the two that share an endpoint with the new one
+      if ([(i - 2 + n) % n, (i - 1 + n) % n, i, (i + 1) % n].includes(j)) continue;
+      if (segmentsIntersect(a, b, pts[j], pts[(j + 1) % n])) return false;
+    }
+    return true;
+  }
+
+  while (pts.length > targetMax) {
+    const n = pts.length;
+    const order = pts
+      .map((p, i) => ({ i, area: triArea(pts[(i - 1 + n) % n], p, pts[(i + 1) % n]) }))
+      .sort((p, q) => p.area - q.area);
+    const victim = order.find(({ i }) => canRemove(i));
+    if (!victim) break;
+    pts.splice(victim.i, 1);
+  }
+  return pts;
+}
+
 // Simplify down toward targetMax, backing off (retaining more points) if the
 // result isn't a simple polygon, all the way back to the full-detail outline
 // if needed — only falling back to a convex hull if even that's not simple
-// (a real data glitch, not a simplification artifact).
+// (a real data glitch, not a simplification artifact). If backing off left
+// the outline over targetMax, visvalingamSimple() takes it the rest of the
+// way down without risking a crossing.
 function simplifySafely(points, targetMax) {
+  const result = simplifyDouglasPeucker(points, targetMax);
+  if (result.length > targetMax && isSimplePolygon(result)) {
+    return visvalingamSimple(result, targetMax);
+  }
+  return result;
+}
+
+function simplifyDouglasPeucker(points, targetMax) {
   let epsilon = 0.004;
   let result = douglasPeucker(points, epsilon);
   let guard = 0;
@@ -207,18 +271,22 @@ function simplifySafely(points, targetMax) {
 }
 
 async function run() {
-  console.log(`Fetching state boundaries from ${GEOJSON_URL} ...`);
-  const res = await fetch(GEOJSON_URL);
-  if (!res.ok) throw new Error(`GeoJSON fetch failed: ${res.status}`);
-  const geojson = await res.json();
+  const byName = new Map();
+  for (const source of SOURCES) {
+    console.log(`Fetching boundaries from ${source.url} ...`);
+    const res = await fetch(source.url);
+    if (!res.ok) throw new Error(`GeoJSON fetch failed: ${res.status}`);
+    const geojson = await res.json();
 
-  const byName = new Map(geojson.features.map((f) => [f.properties.name, f]));
-  const missing = STATES.filter((s) => !byName.has(s));
-  if (missing.length) throw new Error(`Missing from source data: ${missing.join(', ')}`);
+    const sourceByName = new Map(geojson.features.map((f) => [f.properties.name, f]));
+    const missing = source.names.filter((n) => !sourceByName.has(source.aliases[n] || n));
+    if (missing.length) throw new Error(`Missing from source data: ${missing.join(', ')}`);
+    source.names.forEach((n) => byName.set(n, sourceByName.get(source.aliases[n] || n)));
+  }
 
   const shapes = {};
 
-  for (const name of STATES) {
+  for (const name of byName.keys()) {
     const feature = byName.get(name);
     const ring = largestRing(feature.geometry); // [lon, lat] pairs, closed ring
 
@@ -255,13 +323,14 @@ async function run() {
     console.log(`  ${name}: ${ring.length} -> ${normalized.length} points`);
   }
 
-  const header = `// Simplified, normalized outline for each U.S. state — the "State" marble
+  const header = `// Simplified, normalized outline for each U.S. state and Canadian
+// province/territory — the "State" marble
 // shape in render.js/physics.js traces these directly (scaled by a marble's
 // radius, the same way hexagonVertices()/starVertices() in physics.js scale
 // their own point lists). Each state's points are centered on that state's
 // own area centroid and scaled so its farthest point sits at distance 1 from
-// that center. Generated by download-state-shapes.js from public domain
-// state boundary data — re-run that script to regenerate this file, never
+// that center. Generated by download-state-shapes.js from public
+// boundary data — re-run that script to regenerate this file, never
 // hand-edit it.
 Game.stateShapes = `;
 

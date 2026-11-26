@@ -81,6 +81,7 @@ Game.core = (function() {
         version: 1,
         canvasWidth: Game.physics.WIDTH,
         canvasHeight: Game.physics.HEIGHT,
+        country: Game.state.country,
         stateNames: Game.state.TIERS.map(t => t.name),
         marbles,
         unlocked: [...Game.state.unlockedSet],
@@ -103,9 +104,13 @@ Game.core = (function() {
       if (!raw) return false;
 
       const state = JSON.parse(raw);
-      const names = Game.config.MASTER_STATE_NAMES.filter(n => (state.stateNames || []).includes(n));
+      // Saves from before Canada existed have no country field — they're U.S.
+      const country = Game.config.COUNTRIES[state.country] ? state.country : 'us';
+      const names = Game.config.COUNTRIES[country].names.filter(n => (state.stateNames || []).includes(n));
       if (names.length < Game.config.MIN_SELECTED_STATES) return false;
 
+      Game.state.country = country;
+      Game.config.saveCountry(country);
       Game.state.TIERS = Game.config.buildTiers(names);
       Game.state.selectedStateNames = new Set(names);
       Game.config.saveSelectedStateNames(Game.state.selectedStateNames);
@@ -277,7 +282,7 @@ Game.core = (function() {
     Game.ui.closeSuccessScreen();
     Game.ui.closeHowToModal();
     Game.ui.closeSettingsModal();
-    resetGame(Game.config.MASTER_STATE_NAMES.filter(name => Game.state.selectedStateNames.has(name)));
+    resetGame(Game.config.selectedNamesInOrder());
   }
 
   document.getElementById('restart-btn').addEventListener('click', function() {

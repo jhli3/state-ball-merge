@@ -113,13 +113,19 @@
           </button>
           <button class="picker-option" data-shape="state" type="button">
             <span class="picker-option-icon material-symbols-outlined">map</span>
-            <span class="picker-option-name">State</span>
+            <span class="picker-option-name" id="shape-outline-name">State</span>
           </button>
         </div>
         <span id="shape-picker-note" class="picker-note">Locked to Marble outside Classic/Chaos mode</span>
       </div>
 
-      <button id="customize-btn" class="audio-toggle-btn"><span class="material-symbols-outlined">checklist</span> Choose States</button>
+      <div class="picker-group">
+        <span class="picker-label">Country</span>
+        <div class="picker-options" id="country-picker"></div>
+        <span class="picker-note visible">Switching country restarts the game</span>
+      </div>
+
+      <button id="customize-btn" class="audio-toggle-btn"><span class="material-symbols-outlined">checklist</span> <span class="btn-label">Choose States</span></button>
     </div>
   </div>
 </div>
@@ -127,7 +133,7 @@
 <div id="state-modal-backdrop" class="modal-backdrop">
   <div class="modal-box">
     <div class="modal-header">
-      <span class="modal-title">Choose States</span>
+      <span class="modal-title" id="state-modal-title">Choose States</span>
       <button id="modal-close-btn" class="modal-close-btn"><span class="material-symbols-outlined">close</span></button>
     </div>
     <div class="modal-toolbar">
@@ -135,12 +141,8 @@
       <button id="select-none-btn" class="modal-toolbar-btn">Select None</button>
       <span id="modal-selected-count" class="modal-selected-count">50 selected</span>
     </div>
-    <div class="modal-toolbar modal-presets">
+    <div class="modal-toolbar modal-presets" id="modal-presets">
       <span class="modal-preset-label">Presets:</span>
-      <button class="modal-toolbar-btn preset-btn" data-region="Northeast">Northeast</button>
-      <button class="modal-toolbar-btn preset-btn" data-region="Midwest">Midwest</button>
-      <button class="modal-toolbar-btn preset-btn" data-region="South">South</button>
-      <button class="modal-toolbar-btn preset-btn" data-region="West">West</button>
     </div>
     <span class="modal-drag-hint">Tip: click and drag across flags to bulk select/deselect.</span>
     <div class="modal-grid" id="modal-grid"></div>

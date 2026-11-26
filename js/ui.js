@@ -1,4 +1,4 @@
-// --- UI: viewport fit, Choose States modal, success screen, how-to modal ---
+// --- UI: viewport fit, country picker, Choose States modal, success screen, how-to modal ---
 Game.ui = (function() {
   // --- Fit whole layout inside the viewport ---
   const appLayout = document.querySelector('.app-layout');
@@ -26,7 +26,8 @@ Game.ui = (function() {
     modalSelectedCount.textContent = `${pendingSelection.size} selected`;
     const tooFew = pendingSelection.size < Game.config.MIN_SELECTED_STATES;
     applyStatesBtn.disabled = tooFew;
-    modalWarning.textContent = tooFew ? `Select at least ${Game.config.MIN_SELECTED_STATES} states` : '';
+    const noun = Game.config.activeCountry().nounPlural.toLowerCase();
+    modalWarning.textContent = tooFew ? `Select at least ${Game.config.MIN_SELECTED_STATES} ${noun}` : '';
   }
 
   // Click-and-drag bulk select/deselect: mousedown on an item toggles it and starts
@@ -44,7 +45,7 @@ Game.ui = (function() {
 
   function buildStateModalGrid() {
     modalGrid.innerHTML = '';
-    Game.config.MASTER_STATE_NAMES.forEach(name => {
+    Game.config.activeCountry().names.forEach(name => {
       const fileName = name.toLowerCase().replace(/ /g, '_') + '.svg';
       const isChecked = pendingSelection.has(name);
 
@@ -110,7 +111,7 @@ Game.ui = (function() {
   });
 
   document.getElementById('select-all-btn').addEventListener('click', () => {
-    pendingSelection = new Set(Game.config.MASTER_STATE_NAMES);
+    pendingSelection = new Set(Game.config.activeCountry().names);
     buildStateModalGrid();
   });
 
@@ -119,21 +120,76 @@ Game.ui = (function() {
     buildStateModalGrid();
   });
 
-  document.querySelectorAll('.preset-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      pendingSelection = new Set(Game.config.STATE_REGIONS[btn.dataset.region]);
-      buildStateModalGrid();
+  // Rebuilt per country (see applyCountryLabels) since each one has its own
+  // regions.
+  const presetsRow = document.getElementById('modal-presets');
+
+  function buildPresetButtons() {
+    presetsRow.querySelectorAll('.preset-btn').forEach(btn => btn.remove());
+    Object.entries(Game.config.activeCountry().regions).forEach(([region, names]) => {
+      const btn = document.createElement('button');
+      btn.className = 'modal-toolbar-btn preset-btn';
+      btn.textContent = region;
+      btn.addEventListener('click', () => {
+        pendingSelection = new Set(names);
+        buildStateModalGrid();
+      });
+      presetsRow.appendChild(btn);
     });
-  });
+  }
 
   applyStatesBtn.addEventListener('click', () => {
     if (pendingSelection.size < Game.config.MIN_SELECTED_STATES) return;
     Game.state.selectedStateNames = new Set(pendingSelection);
     Game.config.saveSelectedStateNames(Game.state.selectedStateNames);
-    const activeNames = Game.config.MASTER_STATE_NAMES.filter(name => Game.state.selectedStateNames.has(name));
-    Game.core.resetGame(activeNames);
+    Game.core.resetGame(Game.config.selectedNamesInOrder());
     closeStateModal();
   });
+
+  // --- Country picker (Settings) ---
+  // Switching country swaps in that country's own remembered selection and
+  // restarts right away (banking the current score to the leaderboard, the
+  // same as any restart) — a board of U.S. marbles can't carry over into a
+  // Canadian tier list. Every shape mode keeps working unchanged: flags,
+  // edge colors and outlines are all looked up by name, and both countries'
+  // names live side by side in those tables.
+  const countryPicker = document.getElementById('country-picker');
+
+  Object.entries(Game.config.COUNTRIES).forEach(([key, country]) => {
+    const btn = document.createElement('button');
+    btn.className = 'picker-option';
+    btn.type = 'button';
+    btn.dataset.country = key;
+    btn.innerHTML = `
+      <span class="picker-option-icon">${country.emoji}</span>
+      <span class="picker-option-name">${country.label}</span>
+    `;
+    btn.addEventListener('click', () => setCountry(key));
+    countryPicker.appendChild(btn);
+  });
+
+  function setCountry(key) {
+    if (key === Game.state.country) return;
+    Game.state.country = key;
+    Game.config.saveCountry(key);
+    Game.state.selectedStateNames = Game.config.loadSelectedStateNames(key);
+    refreshCountryUI();
+    Game.core.resetGame(Game.config.selectedNamesInOrder());
+  }
+
+  // Everything whose wording or contents depends on the active country.
+  function refreshCountryUI() {
+    const country = Game.config.activeCountry();
+    countryPicker.querySelectorAll('.picker-option').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.country === Game.state.country);
+    });
+    document.querySelector('#customize-btn .btn-label').textContent = `Choose ${country.nounPlural}`;
+    document.getElementById('state-modal-title').textContent = `Choose ${country.nounPlural}`;
+    document.getElementById('shape-outline-name').textContent = country.noun;
+    buildPresetButtons();
+  }
+
+  refreshCountryUI();
 
   // --- Success Screen ---
   const successBackdrop = document.getElementById('success-modal-backdrop');
@@ -219,6 +275,7 @@ Game.ui = (function() {
 
   return {
     fitToViewport,
+    refreshCountryUI,
     openStateModal,
     closeStateModal,
     showSuccessScreen,
