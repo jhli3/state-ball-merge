@@ -46,7 +46,7 @@ Game.ui = (function() {
   function buildStateModalGrid() {
     modalGrid.innerHTML = '';
     Game.config.activeCountry().names.forEach(name => {
-      const fileName = name.toLowerCase().replace(/ /g, '_') + '.svg';
+      const fileName = Game.config.fileNameFor(name);
       const isChecked = pendingSelection.has(name);
 
       const item = document.createElement('div');

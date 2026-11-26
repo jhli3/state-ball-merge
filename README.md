@@ -21,8 +21,8 @@ Merge two balls of the same state and they combine into the next-largest state. 
 
 ## Features
 
-- **Country** — play with U.S. states or Canadian provinces & territories (Settings → Country). Switching restarts the game; each country remembers its own selection, and every shape mode (including the real outlines) works for both.
-- **Choose States / Provinces** — pick any subset of the current country's 50 states or 13 provinces & territories to play with (or use a region preset: Northeast, Midwest, South, West / Atlantic, Prairies, Provinces, Territories). Click-and-drag across the picker to bulk select/deselect.
+- **Country** — play with U.S. states, Canadian provinces & territories, or Mexican states (Settings → Country). Switching restarts the game; each country remembers its own selection, and every shape mode (including the real outlines) works for both.
+- **Choose States / Provinces** — pick any subset of the current country's 50 states, 13 provinces & territories, or 31 states + Mexico City to play with (or use a region preset: Northeast, Midwest, South, West / Atlantic, Prairies, Provinces, Territories / Northwest, Northeast, West, Center, South, Yucatán). Click-and-drag across the picker to bulk select/deselect.
 - **Discovered chart** — a sidebar grid tracking every state you've unlocked so far. Click a discovered state to clear all of its balls off the board.
 - **Scoring** — points for every merge (bigger merges are worth a lot more), with your session score and all-time best both on screen.
 - **Leaderboard** — tracks your top 5 scores across completed runs, locally in `localStorage`. A run's score is banked to the board whenever you restart.
@@ -54,8 +54,8 @@ Merge two balls of the same state and they combine into the next-largest state. 
   - `render.js` — canvas drawing (ghost marble, flag art, glass highlight, marble/hexagon shape toggle)
   - `ui.js` — country picker, Choose States modal, success screen, how-to modal, viewport scaling
   - `main.js` — boots the game once everything above is loaded
-- `assets/` — SVG flag images for each state and province
+- `assets/` — SVG flag images for each state and province (ASCII filenames — accents stripped, e.g. `nuevo_leon.svg`)
 - `download-flags.js` — one-off script used to fetch the flag assets
-- `download-state-shapes.js` — one-off script that builds `js/state-shapes.js` from public state and province boundary data (projects, centers, and simplifies each outline down to a physics-friendly point count)
+- `download-state-shapes.js` — one-off script that builds `js/state-shapes.js` from public state and province boundary data (projects, centers, and simplifies each outline down to a physics-friendly point count; the high-resolution Mexico data gets an extra smoothing pass)
 
 Each `js/` file attaches its public functions to a shared `Game` namespace (e.g. `Game.audio`, `Game.core`) instead of using bare globals, so it's a clear seam to extend — a `Game.net` module for multiplayer, for instance, would slot in the same way. Everything loads as plain `<script>` tags (no ES modules, no bundler), so `index.html` still opens directly from disk.

@@ -1,6 +1,6 @@
 // One-off script (mirrors download-flags.js) that builds js/state-shapes.js —
-// a simplified, normalized outline for each U.S. state and Canadian
-// province/territory, used by the "State" marble shape in render.js/physics.js. Not loaded by index.html itself;
+// a simplified, normalized outline for each U.S. state, Canadian
+// province/territory, and Mexican state, used by the "State" marble shape in render.js/physics.js. Not loaded by index.html itself;
 // run this manually (`node download-state-shapes.js`) to regenerate the
 // data file if the source boundaries or simplification tuning ever change.
 const fs = require('fs');
@@ -25,6 +25,16 @@ const CA_PROVINCES = [
   "Ontario", "Northwest Territories", "Quebec", "Nunavut"
 ];
 
+const MX_STATES = [
+  "Mexico City", "Tlaxcala", "Morelos", "Aguascalientes", "Colima",
+  "Querétaro", "Hidalgo", "State of Mexico", "Tabasco", "Nayarit",
+  "Guanajuato", "Puebla", "Yucatán", "Quintana Roo", "Sinaloa",
+  "Campeche", "Michoacán", "San Luis Potosí", "Guerrero", "Nuevo León",
+  "Baja California", "Veracruz", "Chiapas", "Baja California Sur", "Zacatecas",
+  "Jalisco", "Tamaulipas", "Oaxaca", "Durango", "Coahuila",
+  "Sonora", "Chihuahua"
+];
+
 // One entry per country. `aliases` maps a name as the game spells it to the
 // name the source data uses, where the two differ.
 const SOURCES = [
@@ -37,6 +47,21 @@ const SOURCES = [
     url: 'https://raw.githubusercontent.com/codeforgermany/click_that_hood/main/public/data/canada.geojson',
     names: CA_PROVINCES,
     aliases: { "Yukon": "Yukon Territory" }
+  },
+  {
+    url: 'https://raw.githubusercontent.com/codeforgermany/click_that_hood/main/public/data/mexico.geojson',
+    names: MX_STATES,
+    // This source is far higher-resolution (up to ~23k points per state)
+    // than the other two, and Douglas-Peucker alone turns that much fine
+    // wiggle into spiky, jagged outlines — see simplifySmooth().
+    smooth: true,
+    aliases: {
+      "Mexico City": "Distrito Federal",
+      "State of Mexico": "México",
+      "Michoacán": "Michoacán de Ocampo",
+      "Veracruz": "Veracruz de Ignacio de la Llave",
+      "Coahuila": "Coahuila de Zaragoza"
+    }
   }
 ];
 
@@ -246,6 +271,17 @@ function simplifySafely(points, targetMax) {
   return result;
 }
 
+// For very high-resolution sources: a fine Douglas-Peucker pass first (cheap,
+// and gets the point count down to something visvalingamSimple() can chew
+// through quickly), then Visvalingam the rest of the way. Visvalingam drops
+// the lowest-area vertices first — thin spikes and slivers — so the final
+// outline reads as smooth silhouette instead of whichever extreme points of
+// the coastline/border noise Douglas-Peucker happened to keep.
+function simplifySmooth(points, targetMax) {
+  const coarse = simplifyDouglasPeucker(points, 500);
+  return isSimplePolygon(coarse) ? visvalingamSimple(coarse, targetMax) : coarse;
+}
+
 function simplifyDouglasPeucker(points, targetMax) {
   let epsilon = 0.004;
   let result = douglasPeucker(points, epsilon);
@@ -272,6 +308,7 @@ function simplifyDouglasPeucker(points, targetMax) {
 
 async function run() {
   const byName = new Map();
+  const smoothNames = new Set();
   for (const source of SOURCES) {
     console.log(`Fetching boundaries from ${source.url} ...`);
     const res = await fetch(source.url);
@@ -282,6 +319,7 @@ async function run() {
     const missing = source.names.filter((n) => !sourceByName.has(source.aliases[n] || n));
     if (missing.length) throw new Error(`Missing from source data: ${missing.join(', ')}`);
     source.names.forEach((n) => byName.set(n, sourceByName.get(source.aliases[n] || n)));
+    if (source.smooth) source.names.forEach((n) => smoothNames.add(n));
   }
 
   const shapes = {};
@@ -311,7 +349,7 @@ async function run() {
     // caught it.
     const openRing = dedupeConsecutive(centered);
 
-    const simplified = simplifySafely(openRing, 56);
+    const simplified = smoothNames.has(name) ? simplifySmooth(openRing, 56) : simplifySafely(openRing, 56);
 
     const maxDist = Math.max(...simplified.map((p) => Math.hypot(p.x, p.y)));
     const normalized = simplified.map((p) => ({
@@ -323,8 +361,8 @@ async function run() {
     console.log(`  ${name}: ${ring.length} -> ${normalized.length} points`);
   }
 
-  const header = `// Simplified, normalized outline for each U.S. state and Canadian
-// province/territory — the "State" marble
+  const header = `// Simplified, normalized outline for each U.S. state, Canadian
+// province/territory, and Mexican state — the "State" marble
 // shape in render.js/physics.js traces these directly (scaled by a marble's
 // radius, the same way hexagonVertices()/starVertices() in physics.js scale
 // their own point lists). Each state's points are centered on that state's

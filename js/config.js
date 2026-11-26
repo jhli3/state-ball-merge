@@ -25,6 +25,19 @@ Game.config = (function() {
     "Ontario", "Northwest Territories", "Quebec", "Nunavut"
   ];
 
+  // Mexico's 31 states + Mexico City, smallest to largest by total area.
+  // "State of Mexico" (not plain "México") keeps it distinct from the
+  // country itself and from New Mexico.
+  const MX_STATE_NAMES = [
+    "Mexico City", "Tlaxcala", "Morelos", "Aguascalientes", "Colima",
+    "Querétaro", "Hidalgo", "State of Mexico", "Tabasco", "Nayarit",
+    "Guanajuato", "Puebla", "Yucatán", "Quintana Roo", "Sinaloa",
+    "Campeche", "Michoacán", "San Luis Potosí", "Guerrero", "Nuevo León",
+    "Baja California", "Veracruz", "Chiapas", "Baja California Sur", "Zacatecas",
+    "Jalisco", "Tamaulipas", "Oaxaca", "Durango", "Coahuila",
+    "Sonora", "Chihuahua"
+  ];
+
   // Backdrop color for each flag, used by render.js to fill the hexagon's cut
   // corners / star's concave notches when a shape's outline clips outside the
   // flag artwork. Sampled once (the exact pixel at each flag SVG's top-left
@@ -57,7 +70,19 @@ Game.config = (function() {
     "Newfoundland and Labrador": "#ffffff", "Yukon": "#187b01", "Manitoba": "#c8102e",
     "Saskatchewan": "#076a21", "Alberta": "#0d3692", "British Columbia": "#d22630",
     "Ontario": "#c8102e", "Northwest Territories": "#2a317d", "Quebec": "#003da5",
-    "Nunavut": "#fdd500"
+    "Nunavut": "#fdd500",
+
+    "Mexico City": "#ffffff", "Tlaxcala": "#cc0000", "Morelos": "#ffffff",
+    "Aguascalientes": "#ffffff", "Colima": "#ffffff", "Querétaro": "#ffffff",
+    "Hidalgo": "#ffffff", "State of Mexico": "#ffffff", "Tabasco": "#ffffff",
+    "Nayarit": "#ffffff", "Guanajuato": "#eac102", "Puebla": "#ffffff",
+    "Yucatán": "#006847", "Quintana Roo": "#ffffff", "Sinaloa": "#ffffff",
+    "Campeche": "#ffffff", "Michoacán": "#ffffff", "San Luis Potosí": "#ffffff",
+    "Guerrero": "#ffffff", "Nuevo León": "#ffffff", "Baja California": "#ffffff",
+    "Veracruz": "#ffffff", "Chiapas": "#ffffff", "Baja California Sur": "#ffffff",
+    "Zacatecas": "#ffffff", "Jalisco": "#003896", "Tamaulipas": "#ffffff",
+    "Oaxaca": "#ffffff", "Durango": "#ffffff", "Coahuila": "#ffffff",
+    "Sonora": "#ffffff", "Chihuahua": "#ffffff"
   };
 
   const STATE_REGIONS = {
@@ -75,6 +100,15 @@ Game.config = (function() {
     Prairies: ["Manitoba", "Saskatchewan", "Alberta"],
     Provinces: CA_PROVINCE_NAMES.filter(n => !["Yukon", "Northwest Territories", "Nunavut"].includes(n)),
     Territories: ["Yukon", "Northwest Territories", "Nunavut"]
+  };
+
+  const MX_STATE_REGIONS = {
+    Northwest: ["Baja California", "Baja California Sur", "Sonora", "Sinaloa", "Chihuahua", "Durango"],
+    Northeast: ["Coahuila", "Nuevo León", "Tamaulipas"],
+    West: ["Jalisco", "Nayarit", "Colima", "Michoacán", "Aguascalientes", "Zacatecas", "Guanajuato", "Querétaro", "San Luis Potosí"],
+    Center: ["Mexico City", "State of Mexico", "Hidalgo", "Morelos", "Puebla", "Tlaxcala"],
+    South: ["Guerrero", "Oaxaca", "Chiapas", "Veracruz", "Tabasco"],
+    Yucatán: ["Campeche", "Yucatán", "Quintana Roo"]
   };
 
   // One entry per playable country. `noun`/`nounPlural` label the
@@ -100,6 +134,15 @@ Game.config = (function() {
       names: CA_PROVINCE_NAMES,
       regions: PROVINCE_REGIONS,
       selectionStorageKey: 'smm-selected-provinces'
+    },
+    mexico: {
+      label: 'Mexico',
+      emoji: '🇲🇽',
+      noun: 'State',
+      nounPlural: 'States',
+      names: MX_STATE_NAMES,
+      regions: MX_STATE_REGIONS,
+      selectionStorageKey: 'smm-selected-mx-states'
     }
   };
 
@@ -169,6 +212,13 @@ Game.config = (function() {
     } catch (e) { /* ignore */ }
   }
 
+  // Flag asset filename for a name — accents stripped so every file in
+  // assets/ is plain ASCII ("Nuevo León" -> nuevo_leon.svg). Must match
+  // normalizeName() in download-flags.js.
+  function fileNameFor(name) {
+    return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ /g, '_') + '.svg';
+  }
+
   // The current selection in smallest-to-largest order — what buildTiers()
   // expects, since a Set only remembers insertion order.
   function selectedNamesInOrder() {
@@ -200,7 +250,7 @@ Game.config = (function() {
       const hue = Math.round((index / maxIndex) * 330);
       const color = `hsl(${hue}, 75%, 55%)`;
       const edgeColor = FLAG_EDGE_COLORS[name] || color;
-      const fileName = name.toLowerCase().replace(/ /g, '_') + '.svg';
+      const fileName = fileNameFor(name);
 
       const imgObj = new Image();
       imgObj.src = `assets/${fileName}`;
@@ -220,6 +270,7 @@ Game.config = (function() {
     loadSelectedStateNames,
     saveSelectedStateNames,
     selectedNamesInOrder,
+    fileNameFor,
     buildTiers
   };
 })();
