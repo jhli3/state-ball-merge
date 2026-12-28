@@ -53,7 +53,7 @@ Game.render = (function() {
   // drop chute, so it has no such restriction on shape. Same
   // all-options-visible picker as Shape, for the same reason.
   const MODE_STORAGE_KEY = 'smm-marble-mode';
-  const MODES = ['classic', 'space', 'particle', 'orbit', 'poles', 'chaos'];
+  const MODES = ['classic', 'space', 'particle', 'orbit', 'poles', 'bouncy', 'chaos'];
   const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
   Game.state.marbleMode = MODES.includes(savedMode) ? savedMode : 'classic';
 
@@ -86,6 +86,7 @@ Game.render = (function() {
       }
 
       // Rebuild unconditionally, even when the shape didn't need to change —
+      // bouncy mode swaps every marble's restitution/friction, and
       // particle and orbit modes also shrink every marble's radius (see
       // Game.physics.marbleRadius), so moving into or out of either needs a
       // rebuild to resize existing bodies, not just a shape swap. Matter.js

@@ -31,8 +31,8 @@ Game.state = {
   // and by render.js when drawing one, so the two stay in sync.
   marbleShape: 'sphere',
 
-  // 'classic' | 'space' | 'particle' | 'orbit' | 'poles' | 'chaos' — read by
-  // physics.js (gravity/per-mode forces/walls, and Game.physics.isFloatingMode
+  // 'classic' | 'space' | 'particle' | 'orbit' | 'poles' | 'bouncy' | 'chaos' — read by
+  // physics.js (gravity/per-mode forces/walls, bouncy's restitution and hops, and Game.physics.isFloatingMode
   // for which of these count as "floating"), input.js
   // (drop-at-a-fixed-chute vs. place-anywhere), game.js (chaos's
   // collision-triggered duplicate/delete) and render.js (which aim preview

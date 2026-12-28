@@ -20,7 +20,7 @@ Game.input = (function() {
     Game.state.aimY = Game.physics.clampAimY(pos.y, radius);
   });
 
-  // Classic and chaos both drop from the fixed top chute; the floating modes
+  // Classic, bouncy and chaos all drop from the fixed top chute; the floating modes
   // (space/particle/orbit/poles) place the marble at rest wherever
   // aimX/aimY currently point, and let their own forces (physics.js) carry
   // it from there — no velocity involved. Every input path below (click,

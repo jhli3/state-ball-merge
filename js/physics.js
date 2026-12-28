@@ -53,9 +53,10 @@ Game.physics = (function() {
   const spaceCeiling = Bodies.rectangle(WIDTH / 2, -30, WIDTH * 2, 60, wallOpts);
 
   // Space/particle/orbit/poles float in zero gravity and place marbles
-  // freely; classic and chaos both fall under normal gravity from a fixed
-  // drop chute (chaos's whole hook is what happens on collision, not how
-  // marbles get onto the board, so it reuses classic's placement entirely).
+  // freely; classic, bouncy and chaos all fall under normal gravity from a
+  // fixed drop chute (bouncy's and chaos's whole hooks are how marbles
+  // behave once they're on the board, not how they get there, so both reuse
+  // classic's placement entirely).
   // Exported so render.js/input.js can key their own placement-vs-drop and
   // shape-lock decisions off the exact same list instead of each keeping
   // its own copy that could drift out of sync.
@@ -392,8 +393,37 @@ Game.physics = (function() {
     });
   }
 
+  // Bouncy mode: marbles are near-elastic (see spawnMarble's
+  // BOUNCY_BODY_OPTIONS), and anything that has come to rest gets an
+  // occasional random hop, so the pile never fully settles. Both feed the
+  // same goal — more marble-on-marble contact — which is what gives
+  // same-tier pairs more chances to bump into each other and merge. Hops
+  // only go to marbles that are already nearly still, so a marble that's
+  // mid-bounce isn't kicked again, and the velocity is set directly (not a
+  // force) so big and small marbles hop about equally high.
+  const BOUNCY_REST_SPEED = 0.6;    // below this, a marble counts as resting
+  const BOUNCY_HOP_CHANCE = 0.012;  // per resting marble per tick (~0.7 hops/sec at 60fps)
+  const BOUNCY_HOP_MIN = 4;         // upward hop speed range
+  const BOUNCY_HOP_MAX = 8.5;
+  const BOUNCY_HOP_SIDEWAYS = 2.5;  // max sideways speed, either direction
+
+  function applyBouncyHops(bodies) {
+    bodies.forEach(b => {
+      if (Vector.magnitude(b.velocity) > BOUNCY_REST_SPEED) return;
+      if (Math.random() > BOUNCY_HOP_CHANCE) return;
+      Body.setVelocity(b, {
+        x: (Math.random() * 2 - 1) * BOUNCY_HOP_SIDEWAYS,
+        y: -(BOUNCY_HOP_MIN + Math.random() * (BOUNCY_HOP_MAX - BOUNCY_HOP_MIN))
+      });
+    });
+  }
+
   Events.on(engine, 'beforeUpdate', () => {
     const mode = Game.state.marbleMode;
+    if (mode === 'bouncy') {
+      applyBouncyHops(Composite.allBodies(engine.world).filter(b => b.gameTier !== undefined && !b.isMerging));
+      return;
+    }
     if (!isFloatingMode(mode)) return;
 
     const bodies = Composite.allBodies(engine.world).filter(b => b.gameTier !== undefined && !b.isMerging);
@@ -521,6 +551,12 @@ Game.physics = (function() {
     return tier.radius * megaScale * modeScale;
   }
 
+  // Bouncy mode's near-elastic marbles. Matter takes the larger restitution
+  // of the two bodies in a contact, so this alone makes walls and floor
+  // bouncy too — no need to retune the static walls per mode. Lower
+  // friction/air drag keeps each rebound from bleeding off speed as fast.
+  const BOUNCY_BODY_OPTIONS = { restitution: 0.9, friction: 0.01, frictionAir: 0.003 };
+
   function spawnMarble(x, y, tierIndex, megaScale = 1) {
     const tier = Game.state.TIERS[tierIndex];
     const radius = marbleRadius(tier, megaScale);
@@ -528,6 +564,7 @@ Game.physics = (function() {
       restitution: 0.3,
       friction: 0.05,
       frictionAir: 0.01,
+      ...(Game.state.marbleMode === 'bouncy' ? BOUNCY_BODY_OPTIONS : {}),
       render: { visible: false }
     };
 

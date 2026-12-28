@@ -409,15 +409,15 @@ body {
   gap: 6px;
 }
 
-/* Mode has 6 options — a fixed 3-column grid gives two even, full-width
-   rows instead of leaving flex-wrap to fit however many happen to squeeze
-   into the container width (5 in a row + 1 alone, last time this was
-   flex-wrapped) and stretch a single leftover button too wide. Shape stays
-   on the flex-wrap layout above since its 4 options already fill a row
-   evenly on their own. */
+/* Mode has 7 options — a fixed 4-column grid gives two compact rows (4 + 3)
+   with every button the same width, instead of leaving flex-wrap to fit
+   however many happen to squeeze into the container width and stretch
+   whatever's left over on the last row too wide. Shape stays on the
+   flex-wrap layout above since its 4 options already fill a row evenly on
+   their own. */
 #mode-picker {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
 }
 
 #mode-picker .picker-option {
