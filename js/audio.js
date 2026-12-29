@@ -36,15 +36,33 @@ Game.audio = (function() {
     return BASE_FREQ * Math.pow(2, semitones / 12);
   }
 
-  // Updates the toggle button's icon glyph and label text in place rather
-  // than overwriting textContent wholesale — the button also carries a
-  // Material Symbols icon span that a plain textContent assignment would
-  // clobber.
+  // Icon buttons, struck through when off
+  const SLASH = '<path d="M4 4l16 16"/>';
+  const NOTE = '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>';
+  const SPEAKER = '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/>';
+  const WAVES = '<path d="M15.5 9q2 3 0 6M18.5 6.5q4 5.5 0 11"/>';
+
+  function setToggle(id, name, isOn, icon) {
+    const btn = document.getElementById(id);
+    btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
+    btn.title = `${name} ${isOn ? 'on' : 'off'}`;
+    btn.setAttribute('aria-label', name);
+    btn.setAttribute('aria-pressed', isOn);
+  }
+
   function setAmbientButtonState(isOn) {
-    const btn = document.getElementById('audio-toggle');
-    btn.querySelector('.material-symbols-outlined').textContent = isOn ? 'music_note' : 'music_off';
-    btn.querySelector('.btn-label').textContent = isOn ? 'Ambient: On' : 'Ambient: Off';
-    btn.classList.toggle('active', isOn);
+    setToggle('audio-toggle', 'Music', isOn, isOn ? NOTE : NOTE + SLASH);
+  }
+  setAmbientButtonState(false);
+
+  // Sound effects on/off. The ambient music has its own switch.
+  const SOUND_KEY = 'sbm-app-sound';
+  let isSoundOn = Game.setup.read(SOUND_KEY) !== false;
+
+  function setSound(isOn) {
+    isSoundOn = isOn;
+    Game.setup.write(SOUND_KEY, isOn);
+    setToggle('sound-toggle', 'Sound', isOn, isOn ? SPEAKER + WAVES : SPEAKER + SLASH);
   }
 
   function initAudio() {
@@ -55,7 +73,12 @@ Game.audio = (function() {
       filterNode.frequency.setValueAtTime(1400, audioCtx.currentTime);
       filterNode.connect(audioCtx.destination);
     }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    wake();
+  }
+
+  // Safari adds an 'interrupted' state, so anything but running gets a nudge
+  function wake() {
+    if (audioCtx && audioCtx.state !== 'running') audioCtx.resume();
   }
 
   function startAmbientDrone() {
@@ -191,9 +214,11 @@ Game.audio = (function() {
   document.getElementById('audio-toggle').addEventListener('click', () => {
     if (isAmbientPlaying) stopAmbientDrone();
     else startAmbientDrone();
+    Game.achievements.note('audio', { isOn: isAmbientPlaying });
   });
 
   function playZenTone(tier, velocity = 1, isMerge = false) {
+    if (!isSoundOn) return;
     initAudio();
     const now = performance.now();
 
@@ -245,6 +270,7 @@ Game.audio = (function() {
   }
 
   function playPopSound(pitch = 1) {
+    if (!isSoundOn) return;
     initAudio();
     const now = audioCtx.currentTime;
 
@@ -282,9 +308,121 @@ Game.audio = (function() {
     clickSource.stop(now + 0.02);
   }
 
+  // --- Look sounds ---
+  // The Flag marbles look plays the original pentatonic plinks for everything.
+  // Every other look has its own merge sound, and stays quiet on drops and
+  // bumps so the merges stand out.
+  function tone(freq, duration, volume, type = 'sine', delay = 0) {
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function noise(duration, cutoff, volume, filterType = 'lowpass', delay = 0) {
+    const buffer = createNoiseBuffer(duration);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] *= Math.pow(1 - i / data.length, 3) * volume;
+    const source = audioCtx.createBufferSource();
+    const filter = audioCtx.createBiquadFilter();
+    source.buffer = buffer;
+    filter.type = filterType;
+    filter.frequency.value = cutoff;
+    source.connect(filter).connect(audioCtx.destination);
+    source.start(audioCtx.currentTime + delay);
+  }
+
+  // A breath of noise that swells and fades while its pitch slides
+  function swish(duration, from, to, volume) {
+    const now = audioCtx.currentTime;
+    const source = audioCtx.createBufferSource();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+    source.buffer = createNoiseBuffer(duration);
+    filter.type = 'bandpass';
+    filter.Q.value = 0.9;
+    filter.frequency.setValueAtTime(from, now);
+    filter.frequency.exponentialRampToValueAtTime(to, now + duration);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + duration * 0.6);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    source.connect(filter).connect(gain).connect(audioCtx.destination);
+    source.start(now);
+  }
+
+  // t: 0 for the smallest piece to 1 for the largest; bigger sounds lower.
+  const LOOK_SOUNDS = {
+    thunk(t) {
+      noise(0.12, 900 - t * 500, 1);
+      tone(140 - t * 65, 0.15, 0.35);
+    },
+    // A struck triangle: a high, long ring. Its overtones don't line up like a
+    // musical note's, and each is doubled slightly off pitch so it shimmers.
+    triangle(t) {
+      const f = 2300 - t * 900;
+      [[1, 1.3, 0.075], [1.42, 1.1, 0.05], [2.09, 0.9, 0.04], [2.83, 0.6, 0.025], [3.71, 0.3, 0.015]].forEach(([k, duration, volume]) => {
+        tone(f * k, duration, volume);
+        tone(f * k * 1.003, duration * 0.9, volume * 0.6);
+      });
+    },
+    ding(t) {
+      const f = 1320 - t * 700;
+      tone(f, 0.7, 0.22);
+      tone(f * 2.01, 0.4, 0.08);
+      tone(f * 3.02, 0.2, 0.04);
+    },
+    // A soft wooden plunk, like a marimba, on the same scale as the marbles
+    plunk(t) {
+      const step = Math.round((1 - t) * 10);
+      const f = noteFreq(12 + Math.floor(step / 5) * 12 + PENTATONIC_OFFSETS[step % 5]);
+      tone(f, 0.5, 0.24);
+      tone(f * 3.93, 0.08, 0.05);
+    },
+    // A card flicked onto the pile: a papery swish, then a light tap
+    flick(t) {
+      swish(0.11, 1500 - t * 500, 5200 - t * 1800, 0.75);
+      noise(0.03, 2100 - t * 800, 0.9, 'bandpass', 0.1);
+      tone(620 - t * 240, 0.05, 0.22, 'triangle', 0.1);
+    }
+  };
+
+  function playMerge(tier) {
+    const sound = LOOK_SOUNDS[Game.looks.current().sound];
+    if (!sound) { playZenTone(tier + 2, 5, true); return; }
+    if (!isSoundOn) return;
+    initAudio();
+    sound(tier / Math.max(1, Game.state.TIERS.length - 1));
+  }
+  function playDrop(tier) {
+    if (!Game.looks.current().sound) playZenTone(tier, 2);
+  }
+  function playBump(tier, speed) {
+    if (!Game.looks.current().sound) playZenTone(tier, speed);
+  }
+
+  document.getElementById('sound-toggle').addEventListener('click', () => {
+    setSound(!isSoundOn);
+    Game.achievements.note('audio', { isSound: true, isOn: isSoundOn });
+  });
+  setSound(isSoundOn);
+
   function setShaking(value) {
     isShakingActive = value;
   }
 
-  return { initAudio, playZenTone, playPopSound, setShaking };
+  // An achievement: two soft notes, quieter than a merge and just after it.
+  function playAward() {
+    if (!isSoundOn) return;
+    initAudio();
+    tone(784, 0.5, 0.07, 'sine', 0.18);
+    tone(1175, 0.8, 0.06, 'sine', 0.32);
+  }
+
+  return { isSoundOn: () => isSoundOn, isMusicOn: () => isAmbientPlaying, initAudio, wake, playZenTone, playAward, playMerge, playDrop, playBump, playPopSound, setShaking };
 })();

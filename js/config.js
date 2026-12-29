@@ -1,6 +1,6 @@
 // Master state/province lists, region presets, and tier construction.
 // Nothing in here depends on the game being in progress — it's pure data +
-// data-shaping.
+// data-shaping. What the player picked lives in setup.js.
 Game.config = (function() {
   const US_STATE_NAMES = [
     "Rhode Island", "Delaware", "Connecticut", "New Jersey", "New Hampshire",
@@ -124,7 +124,13 @@ Game.config = (function() {
       nounPlural: 'States',
       names: US_STATE_NAMES,
       regions: STATE_REGIONS,
-      selectionStorageKey: 'smm-selected-states'
+      selectionStorageKey: 'smm-selected-states',
+      ladders: [
+        { id: 'small11', name: 'Smallest 11', desc: 'Rhode Island up to South Carolina. A round you can finish.', names: US_STATE_NAMES.slice(0, 11) },
+        { id: 'ne6', name: 'New England', desc: 'Quick rounds. Good for a first game.', names: ["Rhode Island", "Connecticut", "New Hampshire", "Vermont", "Massachusetts", "Maine"] },
+        { id: 'all50', name: 'All 50', desc: 'The marathon: Rhode Island all the way to Alaska.', names: US_STATE_NAMES },
+        { id: 'pick', name: 'Pick states' }
+      ]
     },
     canada: {
       label: 'Canada',
@@ -133,7 +139,12 @@ Game.config = (function() {
       nounPlural: 'Provinces',
       names: CA_PROVINCE_NAMES,
       regions: PROVINCE_REGIONS,
-      selectionStorageKey: 'smm-selected-provinces'
+      selectionStorageKey: 'smm-selected-provinces',
+      ladders: [
+        { id: 'ca-all', name: 'All 13', desc: 'Every province and territory, up to Nunavut.', names: CA_PROVINCE_NAMES },
+        { id: 'ca-provinces', name: 'Provinces', desc: 'No territories.', names: PROVINCE_REGIONS.Provinces },
+        { id: 'ca-pick', name: 'Pick provinces' }
+      ]
     },
     mexico: {
       label: 'Mexico',
@@ -142,62 +153,45 @@ Game.config = (function() {
       nounPlural: 'States',
       names: MX_STATE_NAMES,
       regions: MX_STATE_REGIONS,
-      selectionStorageKey: 'smm-selected-mx-states'
+      selectionStorageKey: 'smm-selected-mx-states',
+      ladders: [
+        { id: 'mx-small11', name: 'Smallest 11', desc: 'Mexico City up to Guanajuato. A round you can finish.', names: MX_STATE_NAMES.slice(0, 11) },
+        { id: 'mx-all', name: 'All 32', desc: 'The marathon: Mexico City all the way to Chihuahua.', names: MX_STATE_NAMES },
+        { id: 'mx-pick', name: 'Pick states' }
+      ]
     }
   };
 
-  const COUNTRY_STORAGE_KEY = 'smm-country';
+  // Postal/ISO letters for the places with no state-info.js row, used on the
+  // stamp's letter badge.
+  const ABBRS = {
+    "Prince Edward Island": "PE", "Nova Scotia": "NS", "New Brunswick": "NB", "Newfoundland and Labrador": "NL",
+    "Yukon": "YT", "Manitoba": "MB", "Saskatchewan": "SK", "Alberta": "AB", "British Columbia": "BC",
+    "Ontario": "ON", "Northwest Territories": "NT", "Quebec": "QC", "Nunavut": "NU",
+    "Mexico City": "CMX", "Tlaxcala": "TLA", "Morelos": "MOR", "Aguascalientes": "AGU", "Colima": "COL",
+    "Querétaro": "QUE", "Hidalgo": "HID", "State of Mexico": "MEX", "Tabasco": "TAB", "Nayarit": "NAY",
+    "Guanajuato": "GUA", "Puebla": "PUE", "Yucatán": "YUC", "Quintana Roo": "ROO", "Sinaloa": "SIN",
+    "Campeche": "CAM", "Michoacán": "MIC", "San Luis Potosí": "SLP", "Guerrero": "GRO", "Nuevo León": "NLE",
+    "Baja California": "BCN", "Veracruz": "VER", "Chiapas": "CHP", "Baja California Sur": "BCS", "Zacatecas": "ZAC",
+    "Jalisco": "JAL", "Tamaulipas": "TAM", "Oaxaca": "OAX", "Durango": "DUR", "Coahuila": "COA",
+    "Sonora": "SON", "Chihuahua": "CHH"
+  };
+
   const MIN_SELECTED_STATES = 3;
 
-  // --- Canvas size: computed once at load from the available viewport, so
-  // the box the marbles live in makes full use of the screen instead of
-  // always rendering at a fixed 900x720 regardless of monitor size.
-  // physics.js reads WIDTH/HEIGHT from here (this module loads first) and
-  // uses them as-is; buildTiers() below uses REFERENCE_WIDTH to scale marble
-  // radii to match, so the size-to-box ratio stays the same across screens.
-  // Clamped to a sane range so it never gets too cramped to read tier art,
-  // or so huge that physics tuned for the reference size starts feeling
-  // sluggish/floaty.
-  const REFERENCE_WIDTH = 900;
-  const CHART_PANEL_WIDTH = 300; // .chart-panel: 260 + 32 padding + ~2 border, rounded up
-  const SIDE_PANEL_WIDTH = 210;  // .side-panel: 200 + a little slack for its cards' own borders
-  const COLUMN_GAP_TOTAL = 48;   // .app-layout gap:24px between its 3 children, twice
-  const CONTROLS_HEIGHT = 70;    // .controls margin-top + the button row beneath the canvas
-  const SAFETY_MARGIN = 40;      // breathing room so the box isn't flush against the browser edge
-
-  function computeCanvasSize() {
-    const availableWidth = window.innerWidth - CHART_PANEL_WIDTH - SIDE_PANEL_WIDTH - COLUMN_GAP_TOTAL - SAFETY_MARGIN;
-    const availableHeight = window.innerHeight - CONTROLS_HEIGHT - SAFETY_MARGIN;
-    return {
-      WIDTH: Math.round(Math.min(1400, Math.max(480, availableWidth))),
-      HEIGHT: Math.round(Math.min(1100, Math.max(420, availableHeight)))
-    };
-  }
-
-  const { WIDTH, HEIGHT } = computeCanvasSize();
-
-  function loadCountry() {
-    try {
-      const saved = localStorage.getItem(COUNTRY_STORAGE_KEY);
-      if (COUNTRIES[saved]) return saved;
-    } catch (e) { /* ignore */ }
-    return 'us';
-  }
-
-  function saveCountry(country) {
-    try { localStorage.setItem(COUNTRY_STORAGE_KEY, country); } catch (e) { /* ignore */ }
-  }
-
-  // The current country's entry in COUNTRIES — every caller that used to
-  // read the one U.S.-only master list now goes through this.
-  function activeCountry() {
-    return COUNTRIES[Game.state.country];
-  }
+  // --- Board size ---
+  // Two logical sizes; CSS scales the canvas to fit the screen. BOARD is the
+  // design handoff's 420x600 board at 1.5x, which keeps the per-mode forces in
+  // physics.js (tuned in px on a roughly 900x720 box) at a sensible scale.
+  const BOARD_SCALE = 1.5;
+  const BOARD = { width: 420 * BOARD_SCALE, height: 600 * BOARD_SCALE };
+  // For TVs: about twice the room, with pieces the same size on screen
+  const BIG_BOARD = { width: 1000, height: 1110 };
 
   function loadSelectedStateNames(country) {
     const { names, selectionStorageKey } = COUNTRIES[country];
     try {
-      const raw = localStorage.getItem(selectionStorageKey);
+      const raw = Game.storage.getItem(selectionStorageKey);
       if (raw) {
         const saved = JSON.parse(raw).filter(name => names.includes(name));
         if (saved.length >= MIN_SELECTED_STATES) return new Set(saved);
@@ -206,9 +200,9 @@ Game.config = (function() {
     return new Set(names);
   }
 
-  function saveSelectedStateNames(set) {
+  function saveSelectedStateNames(country, set) {
     try {
-      localStorage.setItem(activeCountry().selectionStorageKey, JSON.stringify([...set]));
+      Game.storage.setItem(COUNTRIES[country].selectionStorageKey, JSON.stringify([...set]));
     } catch (e) { /* ignore */ }
   }
 
@@ -219,61 +213,61 @@ Game.config = (function() {
     return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ /g, '_') + '.svg';
   }
 
-  // The current selection in smallest-to-largest order — what buildTiers()
-  // expects, since a Set only remembers insertion order.
-  function selectedNamesInOrder() {
-    return activeCountry().names.filter(name => Game.state.selectedStateNames.has(name));
+  // --- Flag images, shared by the board, the state picker and every look ---
+  const flagImages = {};
+
+  function flagImage(name) {
+    if (!flagImages[name]) {
+      const img = new Image();
+      // Anything drawn before the flag arrived used a stand-in; redraw it.
+      img.onload = () => Game.looks.flagLoaded(name);
+      img.src = `assets/${fileNameFor(name)}`;
+      flagImages[name] = img;
+    }
+    return flagImages[name];
   }
 
-  // Growth curve for tier radii: a lower exponent than the original 1.35
-  // spreads the size increase more evenly across tiers instead of loading
-  // most of it onto the last several merges, which is what made the late
-  // game balloon in size so fast it got hard to maneuver around. Dropped
-  // further (1.1 -> 0.85 -> 0.75) and MAX_RADIUS_ADD trimmed twice more
-  // (110 -> 90 -> 65) after each pass still wasn't gentle enough — the
-  // largest tier was still ~5.5x the smallest, so even with the flatter
-  // curve the last few merges needed a marble more than a fifth of the
-  // canvas wide to line up. Both are in REFERENCE_WIDTH-px terms and get
-  // scaled by the actual canvas width below, so the curve's *shape* (and
-  // therefore difficulty) is the same regardless of screen size — only the
-  // absolute pixel sizes change.
-  const GROWTH_EXPONENT = 0.75;
-  const MAX_RADIUS_ADD = 65;
-  const MIN_RADIUS = 20;
+  function countryOf(name) {
+    return Object.keys(COUNTRIES).find(key => COUNTRIES[key].names.includes(name));
+  }
 
-  // Build TIERS (small -> large) from whichever states are currently selected
+  // Radii from the design handoff: each piece is up to 1.32x the last, topping
+  // out at 92px on the 420x600 board. Long ladders use a gentler step so the
+  // biggest piece is always the same size.
+  const MIN_RADIUS = 16;
+  const MAX_RADIUS = 92;
+  const MAX_GROWTH = 1.32;
+
+  // Build TIERS (small -> large) from a ladder's names
   function buildTiers(names) {
     const maxIndex = Math.max(1, names.length - 1);
-    const scale = WIDTH / REFERENCE_WIDTH;
+    const growth = Math.min(MAX_GROWTH, Math.pow(MAX_RADIUS / MIN_RADIUS, 1 / maxIndex));
     return names.map((name, index) => {
-      const radius = Math.round((MIN_RADIUS + Math.pow(index / maxIndex, GROWTH_EXPONENT) * MAX_RADIUS_ADD) * scale);
-      const hue = Math.round((index / maxIndex) * 330);
-      const color = `hsl(${hue}, 75%, 55%)`;
-      const edgeColor = FLAG_EDGE_COLORS[name] || color;
-      const fileName = fileNameFor(name);
-
-      const imgObj = new Image();
-      imgObj.src = `assets/${fileName}`;
-
-      return { level: index, radius, name, fileName, color, edgeColor, imgObj };
+      const color = `hsl(${Math.round((index / maxIndex) * 330)}, 75%, 55%)`;
+      return {
+        level: index,
+        radius: Math.round(MIN_RADIUS * BOARD_SCALE * Math.pow(growth, index)),
+        name,
+        color,
+        edgeColor: FLAG_EDGE_COLORS[name] || color,
+        imgObj: flagImage(name)
+      };
     });
   }
 
   return {
     COUNTRIES,
+    ABBRS,
+    FLAG_EDGE_COLORS,
     MIN_SELECTED_STATES,
-    WIDTH,
-    HEIGHT,
-    loadCountry,
-    saveCountry,
-    activeCountry,
+    BOARD_SCALE,
+    BOARD,
+    BIG_BOARD,
     loadSelectedStateNames,
     saveSelectedStateNames,
-    selectedNamesInOrder,
     fileNameFor,
+    flagImage,
+    countryOf,
     buildTiers
   };
 })();
-
-Game.state.country = Game.config.loadCountry();
-Game.state.selectedStateNames = Game.config.loadSelectedStateNames(Game.state.country);

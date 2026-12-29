@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>State Ball Merge</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=IBM+Plex+Sans+Condensed:wght@400;600;700&family=Karla:wght@400;700&family=Libre+Caslon+Text:wght@400;700&family=Nunito:wght@400;700;800&family=Oswald:wght@700&family=Overpass:wght@400;700&family=Patua+One&family=Rye&family=Special+Elite&family=Zilla+Slab:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
   <!-- poly-decomp: lets Matter.js decompose concave bodies (the star shape, and
        the real state-outline shapes in state-shapes.js) into convex parts.
@@ -15,218 +16,257 @@
   <script src="https://cdn.jsdelivr.net/npm/poly-decomp@0.3.0/build/decomp.min.js"></script>
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body data-look="passport">
 
-<div class="app-layout">
-  <div class="chart-panel">
-    <div class="chart-header">
-      <span class="chart-title">Discovered</span>
-      <span id="unlocked-count" class="chart-count">1/50</span>
-    </div>
-    <div class="chart-list" id="chart-list"></div>
-  </div>
-
-  <div class="game-area">
-    <div id="game-container"></div>
-
-    <div class="controls">
-      <div class="controls-row">
-        <button id="shake-btn" class="shake-btn"><span class="material-symbols-outlined">vibration</span> Shake Container</button>
-        <button id="restart-btn" class="restart-btn"><span class="material-symbols-outlined">restart_alt</span> Restart</button>
-        <button id="settings-btn" class="restart-btn"><span class="material-symbols-outlined">settings</span> Settings</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="side-panel">
-    <div class="score-card">
-      <span class="next-caption">Score</span>
-      <span id="score-value" class="score-value">0</span>
-      <span id="best-score" class="score-best">Best: 0</span>
-    </div>
-    <div class="leaderboard-card">
-      <span class="next-caption">Leaderboard</span>
-      <ol class="leaderboard-list" id="leaderboard-list"></ol>
-    </div>
-    <div class="next-card">
-      <span class="next-caption">Up Next</span>
-      <div id="next-flag" class="next-flag-preview"></div>
-      <span id="next-name" class="next-state-name">Rhode Island</span>
-    </div>
-  </div>
-</div>
-
-<div id="settings-modal-backdrop" class="modal-backdrop">
-  <div class="modal-box settings-box">
-    <div class="modal-header">
-      <span class="modal-title">Settings</span>
-      <button id="settings-close-btn" class="modal-close-btn"><span class="material-symbols-outlined">close</span></button>
-    </div>
-    <div class="settings-list">
-      <button id="howto-btn" class="audio-toggle-btn"><span class="material-symbols-outlined">help</span> How to Play</button>
-      <button id="audio-toggle" class="audio-toggle-btn"><span class="material-symbols-outlined">music_off</span> <span class="btn-label">Ambient: Off</span></button>
-
-      <div class="picker-group">
-        <span class="picker-label">Mode</span>
-        <div class="picker-options" id="mode-picker">
-          <button class="picker-option" data-mode="classic" type="button">
-            <span class="picker-option-icon material-symbols-outlined">inventory_2</span>
-            <span class="picker-option-name">Classic</span>
-          </button>
-          <button class="picker-option" data-mode="space" type="button">
-            <span class="picker-option-icon material-symbols-outlined">rocket_launch</span>
-            <span class="picker-option-name">Space</span>
-          </button>
-          <button class="picker-option" data-mode="particle" type="button">
-            <span class="picker-option-icon material-symbols-outlined">scatter_plot</span>
-            <span class="picker-option-name">Particle</span>
-          </button>
-          <button class="picker-option" data-mode="orbit" type="button">
-            <span class="picker-option-icon material-symbols-outlined">satellite_alt</span>
-            <span class="picker-option-name">Orbit</span>
-          </button>
-          <button class="picker-option" data-mode="poles" type="button">
-            <span class="picker-option-icon material-symbols-outlined">compare_arrows</span>
-            <span class="picker-option-name">Poles</span>
-          </button>
-          <button class="picker-option" data-mode="bouncy" type="button">
-            <span class="picker-option-icon material-symbols-outlined">sports_basketball</span>
-            <span class="picker-option-name">Bouncy</span>
-          </button>
-          <button class="picker-option" data-mode="chaos" type="button">
-            <span class="picker-option-icon material-symbols-outlined">casino</span>
-            <span class="picker-option-name">Chaos</span>
-          </button>
+<div id="app">
+  <main class="screen on" id="home-screen">
+    <div class="home">
+      <div>
+        <div class="logo"><h1>State Ball Merge</h1><p id="tagline"></p></div>
+        <div class="menu">
+          <button class="main play" id="home-play" type="button">Play<span id="play-summary"></span></button>
+          <button class="play" id="home-resume" type="button" hidden>Resume game<span id="resume-summary"></span></button>
+          <div class="menu-row">
+            <button id="home-setup" type="button">Setup<span>Theme, mode, map</span></button>
+            <button id="home-collection" type="button">Collection<span id="collection-summary"></span></button>
+          </div>
+          <div class="menu-links">
+            <button id="home-awards" type="button"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.5 7.1L12 17.7l-6.3 3.6 1.5-7.1L1.8 9.4 9 8.6z"/></svg>Achievements <b data-award-count></b></button>
+            <button id="home-howto" type="button">How to play</button>
+            <button id="home-credits" type="button">Credits</button>
+          </div>
         </div>
       </div>
+      <div class="pile" id="pile" aria-hidden="true"></div>
+    </div>
+  </main>
 
-      <div class="picker-group">
-        <span class="picker-label">Shape</span>
-        <div class="picker-options" id="shape-picker">
-          <button class="picker-option" data-shape="sphere" type="button">
-            <span class="picker-option-icon material-symbols-outlined">circle</span>
-            <span class="picker-option-name">Marble</span>
-          </button>
-          <button class="picker-option" data-shape="hexagon" type="button">
-            <span class="picker-option-icon material-symbols-outlined">hexagon</span>
-            <span class="picker-option-name">Hexagon</span>
-          </button>
-          <button class="picker-option" data-shape="star" type="button">
-            <span class="picker-option-icon material-symbols-outlined">star</span>
-            <span class="picker-option-name">Star</span>
-          </button>
-          <button class="picker-option" data-shape="state" type="button">
-            <span class="picker-option-icon material-symbols-outlined">map</span>
-            <span class="picker-option-name" id="shape-outline-name">State</span>
-          </button>
+  <main class="screen" id="setup-screen">
+    <div class="bar">
+      <button id="setup-home" type="button">Home</button>
+      <ol class="progress" id="progress" aria-label="Setup steps"></ol>
+    </div>
+    <h2 class="step-title" id="step-title" tabindex="-1"></h2>
+    <section id="step-body"></section>
+    <footer class="step-nav">
+      <button id="setup-back" type="button">Back</button>
+      <p id="setup-warning" hidden>Starting replaces the round you have in progress.</p>
+      <button class="main" id="setup-next" type="button"></button>
+      <button class="main" id="setup-start" type="button">Start game</button>
+    </footer>
+  </main>
+
+  <main class="screen" id="game-screen" aria-label="Game">
+    <div class="bar">
+      <div class="bar-buttons">
+        <button id="game-home" type="button">Home</button>
+        <button id="game-menu" type="button">Menu</button>
+      </div>
+      <div class="bar-buttons">
+        <button id="game-awards" type="button"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.5 7.1L12 17.7l-6.3 3.6 1.5-7.1L1.8 9.4 9 8.6z"/></svg><span data-award-count></span></button>
+        <button id="audio-toggle" type="button"></button>
+        <button id="sound-toggle" type="button"></button>
+      </div>
+    </div>
+    <div class="game">
+      <aside class="panel" aria-label="Collection">
+        <header>
+          <h3 id="panel-title"></h3>
+          <div class="scores">
+            <small>Score</small><b id="score-value">0</b>
+          </div>
+        </header>
+        <div class="page">
+          <div class="slots" id="slots"></div>
+          <div class="next"><span id="next-art"></span><div><small>Up next</small><b id="next-name"></b></div></div>
         </div>
-        <span id="shape-picker-note" class="picker-note">Locked to Marble outside Classic, Bouncy, and Chaos modes</span>
+        <div class="panel-buttons">
+          <button id="shake-btn" class="main" type="button">Shake</button>
+          <button id="restart-btn" type="button">Restart</button>
+        </div>
+      </aside>
+      <section class="board">
+        <span class="corner a"></span><span class="corner b"></span><span class="corner c"></span><span class="corner d"></span>
+        <div id="game-container"></div>
+        <div class="over" id="over" role="alertdialog" aria-labelledby="over-title" aria-describedby="over-text">
+          <div>
+            <h2 id="over-title"></h2>
+            <p id="over-text"></p>
+            <div class="over-buttons">
+              <button class="main" id="over-again" type="button">Play again</button>
+              <button id="over-home" type="button">Home</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="side">
+        <aside class="card" id="find" aria-label="Latest find" aria-live="polite"></aside>
+        <section class="plaque top-scores">
+          <h3>Top scores</h3>
+          <ol id="leaderboard-list"></ol>
+        </section>
       </div>
+    </div>
+  </main>
 
-      <div class="picker-group">
-        <span class="picker-label">Country</span>
-        <div class="picker-options" id="country-picker"></div>
-      </div>
+  <main class="screen" id="collection-screen">
+    <div class="bar">
+      <button id="collection-back" type="button">Home</button>
+      <h2 id="collection-title"></h2>
+      <div class="chips" id="collection-countries"></div>
+    </div>
+    <div class="look-tabs" id="collection-looks" role="group" aria-label="Theme"></div>
+    <div class="page collection" id="collection-grid"></div>
+  </main>
 
-      <button id="customize-btn" class="audio-toggle-btn"><span class="material-symbols-outlined">checklist</span> <span class="btn-label">Choose States</span></button>
+  <main class="screen" id="awards-screen">
+    <div class="bar">
+      <button id="awards-back" type="button">Home</button>
+      <h2 id="awards-title">Achievements</h2>
+    </div>
+    <ul class="awards" id="awards-grid"></ul>
+    <p class="note" id="awards-note"></p>
+  </main>
+
+  <main class="screen" id="credits-screen">
+    <div class="bar">
+      <button id="credits-back" type="button">Home</button>
+      <h2>Credits</h2>
+    </div>
+    <!-- Keep in step with CREDITS.md, which has the full list -->
+    <div class="plaque credits">
+      <h3>Game</h3>
+      <p>State Ball Merge, made by Jen for her brothers.</p>
+      <h3>Art and sound</h3>
+      <p>The stamps, plates, ribbons, patches, postcards, sounds and music were made for this game.</p>
+      <p>Flag images come from <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>. State and province outlines are simplified from <a href="https://github.com/PublicaMundi/MappingAPI" target="_blank" rel="noopener">MappingAPI</a> and <a href="https://github.com/codeforgermany/click_that_hood" target="_blank" rel="noopener">click_that_hood</a>.</p>
+      <h3>Design references</h3>
+      <p>These were used for general conventions only. No artwork was copied.</p>
+      <ul>
+        <li>1982 State Birds and Flowers stamps, painted by Arthur and Alan Singer, for pairing each bird and flower.</li>
+        <li>U.S. statehood stamps, for showing a landmark.</li>
+        <li>Current state license plates, redrawn simply.</li>
+        <li>Ribbon badges use one symbol from each state's seal. They are not official seals.</li>
+        <li><i>The Scrambled States of America</i> by Laurie Keller, for a few of the achievements. The icons are original.</li>
+      </ul>
+      <h3>State facts</h3>
+      <ul>
+        <li>Birds: <a href="https://en.wikipedia.org/wiki/List_of_U.S._state_birds" target="_blank" rel="noopener">Wikipedia</a>; Connecticut's from <a href="https://portal.ct.gov/about/state-symbols/the-state-bird" target="_blank" rel="noopener">CT.gov</a></li>
+        <li>Flowers: <a href="https://en.wikipedia.org/wiki/List_of_U.S._state_and_territory_flowers" target="_blank" rel="noopener">Wikipedia</a></li>
+        <li>Statehood years: <a href="https://en.wikipedia.org/wiki/List_of_U.S._states_by_date_of_admission_to_the_Union" target="_blank" rel="noopener">Wikipedia</a></li>
+        <li>Nicknames: <a href="https://en.wikipedia.org/wiki/List_of_U.S._state_and_territory_nicknames" target="_blank" rel="noopener">Wikipedia</a></li>
+        <li>Mottos: <a href="https://en.wikipedia.org/wiki/List_of_U.S._state_and_territory_mottos" target="_blank" rel="noopener">Wikipedia</a></li>
+        <li>Capitals: <a href="https://en.wikipedia.org/wiki/List_of_capitals_in_the_United_States" target="_blank" rel="noopener">Wikipedia</a>; capitol names: <a href="https://en.wikipedia.org/wiki/List_of_state_and_territorial_capitols_in_the_United_States" target="_blank" rel="noopener">Wikipedia</a></li>
+        <li>Fun facts: each topic's Wikipedia page</li>
+        <li>Plate designs: <a href="https://en.wikipedia.org/wiki/United_States_license_plate_designs_and_serial_formats" target="_blank" rel="noopener">Wikipedia</a></li>
+        <li>Seal symbols: <a href="https://stacker.com/stories/news/state-seals-decoded-motifs-symbolize-each-state-across-america" target="_blank" rel="noopener">Stacker</a> and each seal's Wikipedia page</li>
+      </ul>
+      <h3>Postcard stamps</h3>
+      <p>Five stamps are drawn from these Wikimedia Commons photos, simplified and recolored. The other 45 are original drawings.</p>
+      <ul>
+        <li>Rhode Island: <a href="https://commons.wikimedia.org/wiki/File:Claiborne_Pell_Bridge_-_Newport_RI_(41825019750).jpg" target="_blank" rel="noopener">photo</a> by FaceMePLS, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a></li>
+        <li>Delaware: <a href="https://commons.wikimedia.org/wiki/File:Fire_Control_Towers_-_Cape_Henlopen_State_Park_(52528724378).jpg" target="_blank" rel="noopener">photo</a> by Andrew Parlette, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a></li>
+        <li>Connecticut: <a href="https://commons.wikimedia.org/wiki/File:Connecticut_State_Capitol,_Hartford.jpg" target="_blank" rel="noopener">photo</a> by jglazer75, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a></li>
+        <li>New Jersey: <a href="https://commons.wikimedia.org/wiki/File:Delaware_Water_Gap.jpg" target="_blank" rel="noopener">photo</a> by Nicholas (Flickr), <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a></li>
+        <li>Maryland: <a href="https://commons.wikimedia.org/wiki/File:Annapolis_harbor.jpg" target="_blank" rel="noopener">photo</a> by Bernini123, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+      </ul>
+      <h3>Fonts</h3>
+      <p>Baloo 2, IBM Plex Sans Condensed, Karla, Libre Caslon Text, Nunito, Oswald, Overpass, Patua One, Rye, Special Elite and Zilla Slab, from Google Fonts.</p>
+      <h3>Code</h3>
+      <p><a href="https://brm.io/matter-js/" target="_blank" rel="noopener">Matter.js</a> by Liam Brummitt and <a href="https://github.com/schteppe/poly-decomp.js" target="_blank" rel="noopener">poly-decomp</a> by Stefan Hedman, both under the MIT License.</p>
+    </div>
+  </main>
+</div>
+
+<div class="modal" id="pause-modal" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+  <div class="plaque">
+    <h2 id="pause-title">Paused</h2>
+    <div class="stack">
+      <button class="main" id="pause-resume" type="button">Resume</button>
+      <button id="pause-restart" type="button">Restart</button>
+      <button id="pause-howto" type="button">How to play</button>
+    </div>
+    <h3 class="label">Theme</h3>
+    <div class="chips" id="pause-looks"></div>
+  </div>
+</div>
+
+<div class="modal" id="howto-modal" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+  <div class="plaque">
+    <h2 id="howto-title">How to play</h2>
+    <div id="howto-body"></div>
+    <button class="main" type="button" data-close>Got it</button>
+  </div>
+</div>
+
+<div class="modal" id="success-modal" role="dialog" aria-modal="true" aria-labelledby="success-title">
+  <div class="plaque success">
+    <div id="success-art"></div>
+    <h2 id="success-title"></h2>
+    <p id="success-stats"></p>
+    <div class="stack">
+      <button class="main" type="button" data-close>Keep playing</button>
+      <button id="success-restart" type="button">Restart</button>
     </div>
   </div>
 </div>
 
-<div id="state-modal-backdrop" class="modal-backdrop">
-  <div class="modal-box">
-    <div class="modal-header">
-      <span class="modal-title" id="state-modal-title">Choose States</span>
-      <button id="modal-close-btn" class="modal-close-btn"><span class="material-symbols-outlined">close</span></button>
-    </div>
-    <div class="modal-toolbar">
-      <button id="select-all-btn" class="modal-toolbar-btn">Select All</button>
-      <button id="select-none-btn" class="modal-toolbar-btn">Select None</button>
-      <span id="modal-selected-count" class="modal-selected-count">50 selected</span>
-    </div>
-    <div class="modal-toolbar modal-presets" id="modal-presets">
-      <span class="modal-preset-label">Presets:</span>
-    </div>
-    <span class="modal-drag-hint">Tip: click and drag across flags to bulk select/deselect.</span>
-    <div class="modal-grid" id="modal-grid"></div>
-    <div class="modal-footer">
-      <span id="modal-warning" class="modal-warning"></span>
-      <button id="apply-states-btn" class="shake-btn">Apply &amp; Restart</button>
+<div class="modal" id="fact-modal" role="dialog" aria-modal="true" aria-label="Fact card">
+  <div class="card">
+    <div id="fact-card-body"></div>
+    <div class="card-buttons">
+      <button class="main" type="button" data-close>Close</button>
+      <button id="fact-clear" type="button">Clear from board</button>
     </div>
   </div>
 </div>
 
-<div id="success-modal-backdrop" class="modal-backdrop">
-  <div class="modal-box success-box">
-    <div class="success-emoji material-symbols-outlined">celebration</div>
-    <div class="success-title">You merged all the way to <span id="success-state-name"></span>!</div>
-    <div id="success-flag" class="success-flag-preview"></div>
-    <div id="success-stats" class="success-stats"></div>
-    <div class="success-actions">
-      <button id="success-continue-btn" class="modal-toolbar-btn">Continue Playing</button>
-      <button id="success-restart-btn" class="shake-btn">Restart</button>
+<div class="modal" id="state-modal" role="dialog" aria-modal="true" aria-labelledby="state-modal-title">
+  <div class="plaque picker">
+    <h2 id="state-modal-title"></h2>
+    <div class="picker-tools" id="modal-presets">
+      <button id="select-all-btn" type="button">All</button>
+      <button id="select-none-btn" type="button">None</button>
+    </div>
+    <p class="hint drag-hint">Click and drag across flags to change several at once.</p>
+    <div class="picker-grid" id="modal-grid"></div>
+    <div class="picker-footer">
+      <span id="modal-selected-count"></span>
+      <span id="modal-warning" role="status"></span>
+      <button type="button" data-close>Cancel</button>
+      <button class="main" id="apply-states-btn" type="button">Use this ladder</button>
     </div>
   </div>
 </div>
 
-<div id="howto-modal-backdrop" class="modal-backdrop">
-  <div class="modal-box howto-box">
-    <div class="modal-header">
-      <span class="modal-title">How to Play</span>
-      <button id="howto-close-btn" class="modal-close-btn"><span class="material-symbols-outlined">close</span></button>
-    </div>
-    <div class="howto-list">
-      <div class="howto-row">
-        <span class="howto-action">Aim</span>
-        <span class="howto-controls">Mouse · ← → ↑ ↓ · Left Stick <span class="howto-note">(↑↓ only matter outside Classic, Bouncy, and Chaos modes)</span></span>
-      </div>
-      <div class="howto-row">
-        <span class="howto-action">Drop / Place</span>
-        <span class="howto-controls">Click · Shift · A <span class="howto-note">(hold any to stream; places freely outside Classic, Bouncy, and Chaos modes)</span></span>
-      </div>
-      <div class="howto-row">
-        <span class="howto-action">Shake</span>
-        <span class="howto-controls">Space · Y</span>
-      </div>
-      <div class="howto-row">
-        <span class="howto-action">Restart</span>
-        <span class="howto-controls">R · +</span>
-      </div>
-      <div class="howto-row">
-        <span class="howto-action">Settings</span>
-        <span class="howto-controls">Click · -</span>
-      </div>
-      <div class="howto-row">
-        <span class="howto-action">Delete Smallest</span>
-        <span class="howto-controls">Backspace · D-Pad Left <span class="howto-note">(sweeps the smallest tier on the board)</span></span>
-      </div>
-      <div class="howto-row">
-        <span class="howto-action">Navigate Menu</span>
-        <span class="howto-controls">Tab · D-Pad · Left Stick <span class="howto-note">(inside Settings/state picker only)</span></span>
-      </div>
-      <div class="howto-row">
-        <span class="howto-action">Select</span>
-        <span class="howto-controls">Click · Enter · A</span>
-      </div>
-      <div class="howto-row">
-        <span class="howto-action">Back / Close</span>
-        <span class="howto-controls">Esc · B</span>
-      </div>
-    </div>
-  </div>
-</div>
+<div class="award" id="award" role="status"></div>
 
 <script src="js/state.js"></script>
+<script src="js/storage.js"></script>
 <script src="js/config.js"></script>
 <script src="js/state-shapes.js"></script>
+<script src="js/state-info.js"></script>
+<script src="js/state-facts.js"></script>
+<script src="js/setup.js"></script>
 <script src="js/scoring.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/art-kit.js"></script>
+<script src="js/art-passport.js"></script>
+<script src="js/art-plates.js"></script>
+<script src="js/art-ribbons.js"></script>
+<script src="js/art-patches.js"></script>
+<script src="js/art-postcards.js"></script>
+<script src="js/looks.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/chart.js"></script>
+<script src="js/render.js"></script>
+<script src="js/art-awards.js"></script>
+<script src="js/achievements.js"></script>
 <script src="js/game.js"></script>
 <script src="js/input.js"></script>
-<script src="js/render.js"></script>
-<script src="js/ui.js"></script>
+<script src="js/picker.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/screens.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -3,30 +3,36 @@
 // physics body. Other modules go through this instead of touching Matter
 // directly, so this is the one place that knows how a marble is built.
 Game.physics = (function() {
-  const { Engine, Render, Bodies, Composite, Events, Body, Vector } = Matter;
+  const { Engine, Runner, Bodies, Composite, Events, Body, Vector } = Matter;
 
-  // Computed by config.js (which loads first) from the available viewport —
-  // see the comment there for why and how it's clamped.
-  const WIDTH = Game.config.WIDTH;
-  const HEIGHT = Game.config.HEIGHT;
+  // The board's size, from config.js. Bigger on a TV: see fitBoard below.
+  const { BOARD, BIG_BOARD } = Game.config;
+  let WIDTH = BOARD.width;
+  let HEIGHT = BOARD.height;
 
   const GRAVITY_Y = 0.65;
 
   const engine = Engine.create({ gravity: { x: 0, y: GRAVITY_Y } });
   const containerEl = document.getElementById('game-container');
 
-  const render = Render.create({
-    element: containerEl,
-    engine: engine,
-    options: {
-      width: WIDTH,
-      height: HEIGHT,
-      wireframes: false,
-      background: '#1cace0'
-    }
-  });
+  // The canvas is transparent (each look's board shows through) and drawn by
+  // render.js, so Matter's own renderer isn't used.
+  const canvas = document.createElement('canvas');
+  const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = WIDTH * pixelRatio;
+  canvas.height = HEIGHT * pixelRatio;
+  canvas.setAttribute('aria-label', 'Game board');
+  containerEl.appendChild(canvas);
 
-  const wallOpts = { isStatic: true, restitution: 0.2, friction: 0.1, render: { fillStyle: '#0e93c4' } };
+  // Stopped whenever the board isn't the thing on screen — see screens.js.
+  const runner = Runner.create({ enabled: false });
+  Runner.run(runner, engine);
+
+  function setRunning(isRunning) {
+    runner.enabled = isRunning;
+  }
+
+  const wallOpts = { isStatic: true, restitution: 0.2, friction: 0.1 };
 
   // A marble knocked loose by a shake is allowed to pop up above the visible
   // canvas (a fun little peek), but an invisible ceiling + tall side walls
@@ -34,12 +40,14 @@ Game.physics = (function() {
   // nothing can fly off and get permanently lost.
   const CEILING_Y = -160;
   const wallTop = CEILING_Y - 20;
-  const wallHeight = HEIGHT - wallTop;
+  // Long enough for the big board, so changing size only has to move them
+  const wallHeight = BIG_BOARD.height - wallTop;
+  const wallWidth = BIG_BOARD.width * 2;
 
-  const ground = Bodies.rectangle(WIDTH / 2, HEIGHT + 20, WIDTH, 60, wallOpts);
-  const ceiling = Bodies.rectangle(WIDTH / 2, CEILING_Y - 20, WIDTH * 2, 40, wallOpts);
-  const leftWall = Bodies.rectangle(-20, wallTop + wallHeight / 2, 60, wallHeight, wallOpts);
-  const rightWall = Bodies.rectangle(WIDTH + 20, wallTop + wallHeight / 2, 60, wallHeight, wallOpts);
+  const ground = Bodies.rectangle(WIDTH / 2, HEIGHT + 30, wallWidth, 60, wallOpts);
+  const ceiling = Bodies.rectangle(WIDTH / 2, CEILING_Y - 20, wallWidth, 40, wallOpts);
+  const leftWall = Bodies.rectangle(-30, wallTop + wallHeight / 2, 60, wallHeight, wallOpts);
+  const rightWall = Bodies.rectangle(WIDTH + 30, wallTop + wallHeight / 2, 60, wallHeight, wallOpts);
 
   Composite.add(engine.world, [ground, ceiling, leftWall, rightWall]);
 
@@ -50,15 +58,15 @@ Game.physics = (function() {
   // whatever mode-specific forces are pulling on it below. This wall sits
   // flush with the actual visible top edge instead, and is only added to
   // the world while floating — see setPhysicsMode below.
-  const spaceCeiling = Bodies.rectangle(WIDTH / 2, -30, WIDTH * 2, 60, wallOpts);
+  const spaceCeiling = Bodies.rectangle(WIDTH / 2, -30, wallWidth, 60, wallOpts);
 
   // Space/particle/orbit/poles float in zero gravity and place marbles
   // freely; classic, bouncy and chaos all fall under normal gravity from a
   // fixed drop chute (bouncy's and chaos's whole hooks are how marbles
   // behave once they're on the board, not how they get there, so both reuse
   // classic's placement entirely).
-  // Exported so render.js/input.js can key their own placement-vs-drop and
-  // shape-lock decisions off the exact same list instead of each keeping
+  // Exported so render.js/input.js/looks.js can key their own placement-vs-
+  // drop and shape-lock decisions off the exact same list instead of each keeping
   // its own copy that could drift out of sync.
   function isFloatingMode(mode) {
     return mode === 'space' || mode === 'particle' || mode === 'orbit' || mode === 'poles';
@@ -67,8 +75,8 @@ Game.physics = (function() {
   // Classic mode falls under normal downward gravity with the far ceiling
   // above; every floating mode has zero gravity, relies on its own
   // mode-specific forces below instead of gravity, and swaps in the flush
-  // ceiling so nothing can drift out of the visible box. render.js's mode
-  // toggle calls this on switch and once at startup. Composite.remove is a
+  // ceiling so nothing can drift out of the visible box. game.js
+  // calls this when a round starts or is restored. Composite.remove is a
   // no-op if the wall isn't currently in the world, so this is safe to call
   // on every switch (including between two floating modes) without risking
   // a duplicate add.
@@ -78,6 +86,39 @@ Game.physics = (function() {
     Composite.remove(engine.world, spaceCeiling);
     if (floating) Composite.add(engine.world, spaceCeiling);
   }
+
+  // --- Board size ---
+  const isBig = () => WIDTH === BIG_BOARD.width;
+  const bigScreen = matchMedia('(min-width: 1500px) and (min-height: 940px)'); // in step with styles.css
+
+  // Pieces keep their places: centered across, and resting on the floor (or
+  // centered, where they float).
+  function setBoard({ width, height }) {
+    const dx = (width - WIDTH) / 2;
+    const dy = (height - HEIGHT) / (isFloatingMode(Game.state.marbleMode) ? 2 : 1);
+    WIDTH = width;
+    HEIGHT = height;
+    canvas.width = WIDTH * pixelRatio;
+    canvas.height = HEIGHT * pixelRatio;
+    Body.setPosition(ground, { x: WIDTH / 2, y: HEIGHT + 30 });
+    Body.setPosition(rightWall, { x: WIDTH + 30, y: rightWall.position.y });
+    Composite.allBodies(engine.world).filter(b => b.gameTier !== undefined).forEach(b => {
+      const { x, y } = b.velocity;
+      Body.translate(b, { x: dx, y: dy });
+      Body.setVelocity(b, { x, y });
+    });
+    Game.state.aimX += dx;
+    Game.state.aimY += dy;
+    document.body.classList.toggle('big-board', isBig());
+  }
+
+  // Matches the board to the screen. A round under way can only gain room, as
+  // its pieces might not fit in less; leaving full screen just scales it down.
+  function fitBoard(isNewRound = false) {
+    const isEmpty = !Composite.allBodies(engine.world).some(b => b.gameTier !== undefined);
+    if (bigScreen.matches !== isBig() && (bigScreen.matches || isNewRound || isEmpty)) setBoard(bigScreen.matches ? BIG_BOARD : BOARD);
+  }
+  bigScreen.addEventListener('change', () => fitBoard());
 
   // Once the largest state is reached, merging two of them no longer upgrades
   // to a new tier — instead it grows into a bigger version of the same state,
@@ -252,8 +293,7 @@ Game.physics = (function() {
   // (rather than letting velocity accumulate via a spring) is
   // unconditionally stable: it can only ever close the gap, never
   // overshoot into a growing oscillation.
-  const ORBIT_CENTER = { x: WIDTH / 2, y: HEIGHT / 2 };
-  const ORBIT_ROOT_RADIUS = Math.min(WIDTH, HEIGHT) * 0.12; // wobble radius for whichever tier is currently largest on the board — just enough to keep several same-tier "suns" visibly apart, not a big showcase ring
+  const ORBIT_ROOT_RADIUS = BOARD.width * 0.12; // wobble radius for whichever tier is currently largest on the board — just enough to keep several same-tier "suns" visibly apart, not a big showcase ring
   const ORBIT_CHILD_GAP = 14; // px of clearance beyond touching between a marble and whatever it's orbiting, so the orbit reads as a ring around the parent rather than a body resting flush against it
   const ORBIT_ANGULAR_SPEED = 0.045; // rad/tick every body eases its orbit toward, the same rate at every level of the chain — deliberately angular rather than linear speed, since child orbit radii here range from tiny (orbiting a barely-bigger marble) to root-sized, and a fixed linear speed would make the tiny ones spin nonsensically fast
   const ORBIT_RADIAL_GAIN = 0.08; // px of ring error -> px/tick of closing speed, before the clamp below
@@ -285,7 +325,7 @@ Game.physics = (function() {
       // instead of all piling onto a single one.
       let center, parentVelocity, targetRadius;
       if (isRoot) {
-        center = ORBIT_CENTER;
+        center = { x: WIDTH / 2, y: HEIGHT / 2 };
         parentVelocity = { x: 0, y: 0 };
         targetRadius = ORBIT_ROOT_RADIUS;
       } else {
@@ -358,8 +398,8 @@ Game.physics = (function() {
   // the target for a given tier shifts as the board's own min/max shifts —
   // it's recomputed from `bodies` every tick — but the pull toward
   // wherever that target currently is stays exactly as smooth as before.
-  const POLE_SMALL = { x: WIDTH * 0.22, y: HEIGHT / 2 };
-  const POLE_LARGE = { x: WIDTH * 0.78, y: HEIGHT / 2 };
+  const POLE_SMALL_X = 0.22; // shares of the board's width
+  const POLE_LARGE_X = 0.78;
   const POLES_PULL_ACCEL = 0.0013; // flat accel (not distance-scaled) — same style as CENTER_PULL_ACCEL, just stronger since it's the only force acting in this mode
 
   function applyPolesForces(bodies) {
@@ -378,8 +418,8 @@ Game.physics = (function() {
       // same tier) has no spread to be relative to — park it at the
       // midpoint between the poles rather than dividing by zero.
       const t = tierSpread === 0 ? 0.5 : (b.gameTier - minTier) / tierSpread;
-      const targetX = POLE_SMALL.x + (POLE_LARGE.x - POLE_SMALL.x) * t;
-      const targetY = POLE_SMALL.y + (POLE_LARGE.y - POLE_SMALL.y) * t;
+      const targetX = WIDTH * (POLE_SMALL_X + (POLE_LARGE_X - POLE_SMALL_X) * t);
+      const targetY = HEIGHT / 2;
 
       const dx = targetX - b.position.x;
       const dy = targetY - b.position.y;
@@ -433,15 +473,26 @@ Game.physics = (function() {
     else applySpaceOrParticleForces(mode, bodies);
   });
 
+  // Walls sit flush with the canvas edge, so a piece can go right up to them.
+  // Looks with square or plate pieces are narrower or wider than the radius.
+  const WALL_GAP = 2;
+
   function clampAimX(x, radius) {
-    return Math.max(radius + 12, Math.min(WIDTH - radius - 12, x));
+    const half = Game.looks.box(radius).width / 2 + WALL_GAP;
+    return Math.max(half, Math.min(WIDTH - half, x));
   }
 
-  // Space and particle modes place a marble wherever you point rather than
-  // at a fixed chute Y, so they need the same wall-aware clamp vertically
-  // that clampAimX already does horizontally.
+  // Floating modes place a piece wherever you point rather than at a fixed
+  // chute Y, so they need the same clamp vertically.
   function clampAimY(y, radius) {
-    return Math.max(radius + 12, Math.min(HEIGHT - radius - 12, y));
+    const half = Game.looks.box(radius).height / 2 + WALL_GAP;
+    return Math.max(half, Math.min(HEIGHT - half, y));
+  }
+
+  // Where the drop modes hold a piece before letting go. Big pieces (long
+  // ladders hand them out) hang a little lower so they're fully in view.
+  function dropY(radius) {
+    return Math.max(52 * Game.config.BOARD_SCALE, Game.looks.box(radius).height / 2 + WALL_GAP);
   }
 
   // Same angle formula as render.js's tracePath() — vertices at 0°,60°,...,300°
@@ -557,21 +608,29 @@ Game.physics = (function() {
   // friction/air drag keeps each rebound from bleeding off speed as fast.
   const BOUNCY_BODY_OPTIONS = { restitution: 0.9, friction: 0.01, frictionAir: 0.003 };
 
+  // Flat-sided pieces need some grip, or a stack of them slides around forever.
+  const CARD_BODY_OPTIONS = { restitution: 0.12, friction: 0.35 };
+
   function spawnMarble(x, y, tierIndex, megaScale = 1) {
     const tier = Game.state.TIERS[tierIndex];
     const radius = marbleRadius(tier, megaScale);
+    const bouncyOptions = Game.state.marbleMode === 'bouncy' ? BOUNCY_BODY_OPTIONS : {};
     const bodyOptions = {
       restitution: 0.3,
       friction: 0.05,
       frictionAir: 0.01,
-      ...(Game.state.marbleMode === 'bouncy' ? BOUNCY_BODY_OPTIONS : {}),
-      render: { visible: false }
+      ...bouncyOptions
     };
 
-    const isHexagon = Game.state.marbleShape === 'hexagon';
-    const isStar = Game.state.marbleShape === 'star';
-    const stateShape = Game.state.marbleShape === 'state' ? stateVertices(tier.name, radius) : null;
-    const body = isHexagon
+    const shape = Game.looks.bodyShape();
+    const isHexagon = shape === 'hexagon';
+    const isStar = shape === 'star';
+    const isCard = shape === 'square' || shape === 'plate';
+    const stateShape = shape === 'state' ? stateVertices(tier.name, radius) : null;
+    const size = Game.looks.box(radius);
+    const body = isCard
+      ? Bodies.rectangle(x, y, size.width, size.height, { ...bodyOptions, ...CARD_BODY_OPTIONS, ...bouncyOptions, chamfer: { radius: size.corner } })
+      : isHexagon
       ? Bodies.fromVertices(x, y, [hexagonVertices(radius)], bodyOptions)
       : isStar
       ? Bodies.fromVertices(x, y, [starVertices(radius)], bodyOptions)
@@ -615,16 +674,17 @@ Game.physics = (function() {
     return body;
   }
 
-  // Swaps every marble's collision shape to match the current
-  // Game.state.marbleShape — needed because Matter.js bodies can't change
-  // shape in place, so switching the shape toggle mid-game has to tear down
-  // and respawn each body rather than just re-rendering it.
+  // Swaps every piece's collision shape to match the current look — needed
+  // because Matter.js bodies can't change shape in place, so switching looks
+  // mid-game has to tear down and respawn each body rather than just
+  // re-rendering it. Age is kept so a switch can't dodge the game over line.
   function rebuildBodies() {
     const existing = Composite.allBodies(engine.world).filter(b => b.gameTier !== undefined);
     existing.forEach(b => {
       const fresh = spawnMarble(b.position.x, b.position.y, b.gameTier, b.megaScale || 1);
       Body.setVelocity(fresh, b.velocity);
       Body.setAngle(fresh, b.angle);
+      fresh.spawnTime = b.spawnTime;
       Composite.remove(engine.world, b);
       Composite.add(engine.world, fresh);
     });
@@ -654,10 +714,11 @@ Game.physics = (function() {
   Game.state.aimY = HEIGHT / 2;
 
   return {
-    WIDTH, HEIGHT, engine, render, containerEl,
+    get WIDTH() { return WIDTH; }, get HEIGHT() { return HEIGHT; }, setBoard, fitBoard,
+    engine, canvas, pixelRatio, containerEl, setRunning,
     MEGA_GROWTH, MAX_MEGA_SCALE,
     setPhysicsMode, isFloatingMode,
-    clampAimX, clampAimY, spawnMarble, rebuildBodies, isDropZoneClear,
+    clampAimX, clampAimY, dropY, spawnMarble, rebuildBodies, isDropZoneClear,
     // Exported so render.js's drawing code uses the exact same radius
     // (including particle mode's shrink) as the collision body it's drawing
     // on top of, instead of a second copy of the tier*megaScale math that

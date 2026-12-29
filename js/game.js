@@ -17,6 +17,19 @@ Game.core = (function() {
   const FRONTIER_BIAS_SPREAD = 0.08; // fraction of the tier range treated as the "sweet spot" width — smaller = steeper
   const FRONTIER_BIAS_FLOOR = 0.02;  // minimum relative weight so far-off tiers can still rarely appear
 
+  // Short ladders follow the design handoff instead: drops come from the first
+  // few tiers (3 to start, up to 5 as you climb), smaller ones more often.
+  // That would take thousands of drops to finish a long ladder, which is why
+  // those keep the frontier-weighted pick below.
+  const LONG_LADDER = 14;
+
+  function pickNextTier() {
+    const { TIERS, unlockedSet } = Game.state;
+    if (TIERS.length >= LONG_LADDER) return pickWeightedTier();
+    const reach = Math.min(5, Math.max(3, ...unlockedSet), TIERS.length - 1);
+    return Math.floor(Math.pow(Math.random(), 1.5) * reach);
+  }
+
   function pickWeightedTier() {
     const candidates = [...Game.state.unlockedSet];
     if (candidates.length === 1) return candidates[0];
@@ -40,30 +53,70 @@ Game.core = (function() {
     return candidates[candidates.length - 1];
   }
 
-  function resetGame(names) {
-    Game.scoring.recordLeaderboardEntry(Game.state.currentScore);
-
+  // Points the modules that read the live mode and ladder at a round.
+  function useRound(round, names) {
+    Game.state.round = round;
+    Game.state.isGameOver = false;
+    Game.state.marbleMode = round.mode;
     Game.state.TIERS = Game.config.buildTiers(names);
-    Game.state.unlockedSet = new Set([0]);
+    Game.physics.setPhysicsMode(round.mode);
+    overFor = 0;
     Composite.clear(engine.world, true);
+    Game.physics.fitBoard(true);
+  }
+
+  function centerAim() {
+    Game.state.aimX = Game.physics.WIDTH / 2;
+    Game.state.aimY = Game.physics.HEIGHT / 2;
+  }
+
+  // Starts a fresh round. The one it replaces goes on the top scores list.
+  function startRound(round, names) {
+    bankScore();
+    useRound(round, names);
+    Game.state.unlockedSet = new Set([0]);
     Game.state.currentTier = 0;
     Game.state.nextTier = 0;
-    Game.state.aimX = Game.physics.clampAimX(Game.physics.WIDTH / 2, Game.physics.marbleRadius(Game.state.TIERS[Game.state.currentTier]));
+    centerAim();
     Game.state.dropCount = 0;
     Game.state.mergeCount = 0;
     Game.state.currentScore = 0;
     Game.state.gameStartTime = performance.now();
+    isBanked = false;
+    Game.achievements.note('round');
+    refreshPanel();
+    saveGameState();
+  }
+
+  let isBanked = true; // whether this round's score is already on the top scores list
+
+  function bankScore() {
+    if (isBanked) return;
+    isBanked = true;
+    Game.scoring.recordLeaderboardEntry(Game.state.currentScore);
+  }
+
+  function refreshPanel() {
     updateNextCard();
     Game.chart.renderChart();
     Game.scoring.updateScoreDisplay();
     Game.scoring.renderLeaderboard();
-    saveGameState();
+  }
+
+  // Marks a tier as reached this round, and the place as found in the current look.
+  function reachTier(tierIndex) {
+    const isNewThisRound = !Game.state.unlockedSet.has(tierIndex);
+    Game.state.unlockedSet.add(tierIndex);
+    const { name } = Game.state.TIERS[tierIndex];
+    if (Game.setup.markFound(name)) Game.chart.showNewFind(name);
+    return isNewThisRound;
   }
 
   // --- Save / restore progress (so the container survives page reloads) ---
   const GAME_STATE_STORAGE_KEY = 'smm-game-progress';
 
   function saveGameState() {
+    if (!Game.state.round) return;
     try {
       const marbles = Composite.allBodies(engine.world)
         .filter(b => b.gameTier !== undefined)
@@ -78,10 +131,11 @@ Game.core = (function() {
         }));
 
       const state = {
-        version: 1,
+        version: 2,
+        round: Game.state.round,
+        isGameOver: Game.state.isGameOver,
         canvasWidth: Game.physics.WIDTH,
         canvasHeight: Game.physics.HEIGHT,
-        country: Game.state.country,
         stateNames: Game.state.TIERS.map(t => t.name),
         marbles,
         unlocked: [...Game.state.unlockedSet],
@@ -93,39 +147,50 @@ Game.core = (function() {
         elapsedMs: performance.now() - Game.state.gameStartTime
       };
 
-      localStorage.setItem(GAME_STATE_STORAGE_KEY, JSON.stringify(state));
+      Game.storage.setItem(GAME_STATE_STORAGE_KEY, JSON.stringify(state));
     } catch (e) { /* storage unavailable or full — ignore */ }
   }
 
-  // Returns true if a saved game was found and restored
+  // Saves from before rounds were recorded: the mode was a separate setting,
+  // the country was a field (or missing, meaning U.S.), and nothing could be
+  // lost, so they carry on as Endless.
+  function roundFromOldSave(state) {
+    const country = Game.config.COUNTRIES[state.country] ? state.country : 'us';
+    const names = state.stateNames || [];
+    const ladder = Game.setup.laddersFor(country).find(l => l.names && l.names.length === names.length && l.names.every(n => names.includes(n)))
+      || Game.setup.laddersFor(country).find(l => !l.names);
+    return { mode: Game.setup.choice.mode, country, ladder: ladder.id, ending: 'endless' };
+  }
+
+  // Returns true if a round that can be resumed was found and restored
   function loadGameState() {
     try {
-      const raw = localStorage.getItem(GAME_STATE_STORAGE_KEY);
+      const raw = Game.storage.getItem(GAME_STATE_STORAGE_KEY);
       if (!raw) return false;
 
       const state = JSON.parse(raw);
-      // Saves from before Canada existed have no country field — they're U.S.
-      const country = Game.config.COUNTRIES[state.country] ? state.country : 'us';
-      const names = Game.config.COUNTRIES[country].names.filter(n => (state.stateNames || []).includes(n));
+      if (state.isGameOver) return false;
+      const round = state.round || roundFromOldSave(state);
+      const country = Game.config.COUNTRIES[round.country];
+      const names = country.names.filter(n => (state.stateNames || []).includes(n));
       if (names.length < Game.config.MIN_SELECTED_STATES) return false;
+      // Nothing dropped yet: not worth offering to resume
+      if (!state.dropCount && !(state.marbles || []).length) return false;
 
-      Game.state.country = country;
-      Game.config.saveCountry(country);
-      Game.state.TIERS = Game.config.buildTiers(names);
-      Game.state.selectedStateNames = new Set(names);
-      Game.config.saveSelectedStateNames(Game.state.selectedStateNames);
+      useRound(round, names);
 
       const validUnlocked = (state.unlocked || []).filter(i => Number.isInteger(i) && i >= 0 && i < Game.state.TIERS.length);
       Game.state.unlockedSet = new Set(validUnlocked.length ? validUnlocked : [0]);
+      // Back then there were only flag marbles
+      if (!state.round) Game.state.unlockedSet.forEach(i => Game.setup.markFound(Game.state.TIERS[i].name, 'flags'));
 
-      // The canvas is sized from the viewport at load (see config.js), so a
-      // save from a different-sized screen/window needs its marble
-      // positions rescaled to the current box — otherwise a pile saved on a
-      // big monitor could restore outside a smaller one's walls.
+      // A round from the big board opens on it. Older saves recorded whatever
+      // size the board was then, so their pieces need moving to match.
+      const { BOARD, BIG_BOARD } = Game.config;
+      Game.physics.setBoard(state.canvasWidth === BIG_BOARD.width && state.canvasHeight === BIG_BOARD.height ? BIG_BOARD : BOARD);
       const scaleX = state.canvasWidth ? Game.physics.WIDTH / state.canvasWidth : 1;
       const scaleY = state.canvasHeight ? Game.physics.HEIGHT / state.canvasHeight : 1;
 
-      Composite.clear(engine.world, true);
       (state.marbles || []).forEach(m => {
         if (!Number.isInteger(m.tier) || m.tier < 0 || m.tier >= Game.state.TIERS.length) return;
         const body = Game.physics.spawnMarble(m.x * scaleX, m.y * scaleY, m.tier, m.scale || 1);
@@ -136,33 +201,29 @@ Game.core = (function() {
 
       Game.state.currentTier = Number.isInteger(state.currentTier) && state.currentTier < Game.state.TIERS.length ? state.currentTier : 0;
       Game.state.nextTier = Number.isInteger(state.nextTier) && state.nextTier < Game.state.TIERS.length ? state.nextTier : 0;
-      Game.state.aimX = Game.physics.clampAimX(Game.physics.WIDTH / 2, Game.physics.marbleRadius(Game.state.TIERS[Game.state.currentTier]));
+      centerAim();
 
       Game.state.dropCount = state.dropCount || 0;
       Game.state.mergeCount = state.mergeCount || 0;
       Game.state.currentScore = state.score || 0;
-      if (Game.state.currentScore > Game.state.highScore) {
-        Game.state.highScore = Game.state.currentScore;
-        try { localStorage.setItem(Game.scoring.HIGH_SCORE_STORAGE_KEY, String(Game.state.highScore)); } catch (e) { /* ignore */ }
-      }
       Game.state.gameStartTime = performance.now() - (state.elapsedMs || 0);
 
-      updateNextCard();
-      Game.chart.renderChart();
-      Game.scoring.updateScoreDisplay();
-      Game.scoring.renderLeaderboard();
+      Game.physics.fitBoard();
+      isBanked = false;
+      refreshPanel();
       return true;
     } catch (e) {
+      Game.state.round = null;
       return false;
     }
   }
 
   function updateNextCard() {
-    const tierData = Game.state.TIERS[Game.state.nextTier];
-    document.getElementById('next-name').textContent = tierData.name;
-    const nextFlag = document.getElementById('next-flag');
-    nextFlag.style.backgroundImage = `url('assets/${tierData.fileName}')`;
-    nextFlag.style.backgroundColor = tierData.color;
+    const { name } = Game.state.TIERS[Game.state.nextTier];
+    document.getElementById('next-name').textContent = name;
+    const art = document.getElementById('next-art');
+    art.innerHTML = Game.looks.pieceHTML(name, Game.looks.current().thumb);
+    Game.looks.paint(art);
   }
 
   function dropMarble() {
@@ -171,7 +232,7 @@ Game.core = (function() {
 
     const radius = Game.physics.marbleRadius(Game.state.TIERS[Game.state.currentTier]);
     const dropX = Game.physics.clampAimX(Game.state.aimX, radius);
-    const dropY = 48;
+    const dropY = Game.physics.dropY(radius);
 
     // Chute's still occupied — silently skip this attempt (without touching
     // isCooldown, or the aim/ghost marble would flicker) and let the next
@@ -179,13 +240,16 @@ Game.core = (function() {
     if (!Game.physics.isDropZoneClear(dropX, dropY, radius)) return;
 
     const marble = Game.physics.spawnMarble(dropX, dropY, Game.state.currentTier);
+    marble.wasDropped = true;
     Composite.add(engine.world, marble);
     Game.state.dropCount++;
 
-    Game.audio.playZenTone(Game.state.currentTier, 2);
+    reachTier(Game.state.currentTier);
+    Game.achievements.note('drop', { x: dropX, radius });
+    Game.audio.playDrop(Game.state.currentTier);
 
     Game.state.currentTier = Game.state.nextTier;
-    Game.state.nextTier = pickWeightedTier();
+    Game.state.nextTier = pickNextTier();
     updateNextCard();
 
     Game.state.aimX = Game.physics.clampAimX(Game.state.aimX, Game.physics.marbleRadius(Game.state.TIERS[Game.state.currentTier]));
@@ -215,13 +279,16 @@ Game.core = (function() {
     if (!Game.physics.isDropZoneClear(clampedX, clampedY, radius)) return;
 
     const marble = Game.physics.spawnMarble(clampedX, clampedY, Game.state.currentTier);
+    marble.wasDropped = true;
     Composite.add(engine.world, marble);
     Game.state.dropCount++;
 
-    Game.audio.playZenTone(Game.state.currentTier, 2);
+    reachTier(Game.state.currentTier);
+    Game.achievements.note('drop', { x: clampedX, radius });
+    Game.audio.playDrop(Game.state.currentTier);
 
     Game.state.currentTier = Game.state.nextTier;
-    Game.state.nextTier = pickWeightedTier();
+    Game.state.nextTier = pickNextTier();
     updateNextCard();
 
     Game.state.isCooldown = true;
@@ -240,17 +307,18 @@ Game.core = (function() {
     const bodies = Composite.allBodies(engine.world).filter(b => b.gameTier !== undefined);
     if (bodies.length === 0) return;
     const smallestTier = Math.min(...bodies.map(b => b.gameTier));
-    Game.chart.clearStateFromBoard(smallestTier);
+    Game.chart.clearStateFromBoard(smallestTier, true);
   }
 
   let isShakeCooldown = false;
   const SHAKE_COOLDOWN = 260;
 
   function triggerShake() {
-    if (isShakeCooldown) return;
+    if (isShakeCooldown || Game.state.isModalOpen) return;
     isShakeCooldown = true;
     setTimeout(() => { isShakeCooldown = false; }, SHAKE_COOLDOWN);
 
+    Game.achievements.note('shake');
     Game.audio.initAudio();
     Game.audio.setShaking(true);
 
@@ -272,23 +340,52 @@ Game.core = (function() {
     setTimeout(() => { Game.audio.setShaking(false); }, 380);
   }
 
-  document.getElementById('shake-btn').addEventListener('click', function() {
-    triggerShake();
-    this.blur();
-  });
-
+  // Same mode and ladder, fresh board.
   function restartGame() {
-    Game.ui.closeStateModal();
-    Game.ui.closeSuccessScreen();
-    Game.ui.closeHowToModal();
-    Game.ui.closeSettingsModal();
-    resetGame(Game.config.selectedNamesInOrder());
+    if (!Game.state.round) return;
+    if (!Game.state.isGameOver) Game.achievements.note('restart');
+    startRound(Game.state.round, Game.state.TIERS.map(t => t.name));
+    Game.screens.show('game');
   }
 
-  document.getElementById('restart-btn').addEventListener('click', function() {
-    restartGame();
-    this.blur();
+  // --- Losing a round (only when it was set up as Can lose) ---
+  // Classic and Bouncy: a settled piece poking over the line. Every other
+  // mode: pieces covering too much of the board. Either has to hold for a
+  // moment, so a passing bounce doesn't end the round.
+  const LINE_Y = 96 * Game.config.BOARD_SCALE;
+  const FILL_LIMIT = 0.62;
+  const OVER_AFTER_MS = 1300;
+  const SETTLED_AGE_MS = 1200;
+  const SETTLED_SPEED = 0.4;
+  let overFor = 0;
+  let fillLevel = 0;
+
+  Events.on(engine, 'afterUpdate', () => {
+    const { round, isGameOver } = Game.state;
+    if (!round || round.ending !== 'lose' || isGameOver) return;
+
+    const pieces = Composite.allBodies(engine.world).filter(b => b.gameTier !== undefined);
+    let isOver;
+    if (Game.setup.modeOf(round.mode).line) {
+      const now = engine.timing.timestamp;
+      isOver = pieces.some(b => now - b.spawnTime > SETTLED_AGE_MS && b.bounds.min.y < LINE_Y && b.speed < SETTLED_SPEED);
+    } else {
+      fillLevel = pieces.reduce((sum, b) => sum + b.area, 0) / (Game.physics.WIDTH * Game.physics.HEIGHT) / FILL_LIMIT;
+      isOver = fillLevel > 1;
+    }
+
+    overFor = isOver ? overFor + engine.timing.lastDelta : 0;
+    if (overFor > OVER_AFTER_MS) endRound();
   });
+
+  function endRound() {
+    Game.state.isGameOver = true;
+    bankScore();
+    Game.achievements.note('lose');
+    Game.scoring.renderLeaderboard();
+    saveGameState();
+    Game.screens.showGameOver();
+  }
 
   // A steady stream of same-tier marbles dropped at (near-)identical spawn
   // points can spawn already slightly overlapping — isDropZoneClear allows
@@ -318,7 +415,7 @@ Game.core = (function() {
 
       if (speed > 1.2) {
         const avgTier = ((bodyA.gameTier ?? 0) + (bodyB.gameTier ?? 0)) / 2;
-        Game.audio.playZenTone(Math.floor(avgTier), speed, false);
+        Game.audio.playBump(Math.floor(avgTier), speed);
       }
     });
 
@@ -338,6 +435,10 @@ Game.core = (function() {
   Events.on(engine, 'collisionActive', (event) => {
     processMergeCollisions(event.pairs);
   });
+
+  function isOnBoard(body) {
+    return Composite.get(engine.world, body.id, 'body') !== null;
+  }
 
   function processMergeCollisions(pairs) {
     const toRemove = new Set();
@@ -379,6 +480,8 @@ Game.core = (function() {
           const midY = (bodyA.position.y + bodyB.position.y) / 2;
 
           setTimeout(() => {
+            // A restart or look switch can clear the board first
+            if (!isOnBoard(bodyA) || !isOnBoard(bodyB)) return;
             Composite.remove(engine.world, [bodyA, bodyB]);
 
             if (isMaxTier) {
@@ -387,8 +490,9 @@ Game.core = (function() {
               const megaScale = Math.min(Game.physics.MAX_MEGA_SCALE, combinedScale);
               const upgraded = Game.physics.spawnMarble(midX, midY, bodyA.gameTier, megaScale);
               Composite.add(engine.world, upgraded);
-              Game.audio.playZenTone(bodyA.gameTier + 2, 5, true);
+              Game.audio.playMerge(bodyA.gameTier);
               Game.scoring.addScore(Game.scoring.pointsForMegaMerge(megaScale));
+              Game.achievements.note('merge', { pair: [bodyA, bodyB], isMega: true, points: Game.scoring.pointsForMegaMerge(megaScale) });
               saveGameState();
               return;
             }
@@ -397,21 +501,11 @@ Game.core = (function() {
             Composite.add(engine.world, upgraded);
             Game.scoring.addScore(Game.scoring.pointsForTier(nextTierIndex));
 
-            if (!Game.state.unlockedSet.has(nextTierIndex)) {
-              Game.state.unlockedSet.add(nextTierIndex);
-              Game.chart.renderChart();
+            const isTop = reachTier(nextTierIndex) && nextTierIndex === Game.state.TIERS.length - 1;
+            Game.achievements.note('merge', { pair: [bodyA, bodyB], isTop, points: Game.scoring.pointsForTier(nextTierIndex) });
+            if (isTop) Game.screens.showSuccess();
 
-              const unlockedElem = document.getElementById(`chart-item-${nextTierIndex}`);
-              if (unlockedElem) {
-                unlockedElem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-              }
-
-              if (nextTierIndex === Game.state.TIERS.length - 1) {
-                Game.ui.showSuccessScreen();
-              }
-            }
-
-            Game.audio.playZenTone(nextTierIndex + 2, 5, true);
+            Game.audio.playMerge(nextTierIndex);
             saveGameState();
           }, 0);
         }
@@ -482,6 +576,7 @@ Game.core = (function() {
   // itself is still iterating over.
   function duplicateMarble(body) {
     setTimeout(() => {
+      if (!isOnBoard(body)) return;
       const totalMarbles = Composite.allBodies(engine.world).filter(b => b.gameTier !== undefined).length;
       if (totalMarbles >= CHAOS_MAX_MARBLES) return;
 
@@ -501,25 +596,29 @@ Game.core = (function() {
         y: body.velocity.y - Math.random() * 2 // slight upward pop so it doesn't just sink straight back into the original
       });
       Composite.add(engine.world, clone);
-      Game.audio.playZenTone(body.gameTier, 3, false);
+      Game.audio.playBump(body.gameTier, 3);
+      Game.achievements.note('clone');
       saveGameState();
     }, 0);
   }
 
   function deleteMarble(body) {
     setTimeout(() => {
+      if (!isOnBoard(body)) return;
       Composite.remove(engine.world, body);
+      Game.achievements.note('vanish', { tier: body.gameTier });
       Game.audio.playPopSound(0.85 + Math.random() * 0.4);
       saveGameState();
     }, 0);
   }
 
   return {
-    pickWeightedTier,
-    resetGame,
+    LINE_Y,
+    fillLevel: () => fillLevel,
+    startRound,
     saveGameState,
     loadGameState,
-    updateNextCard,
+    refreshPanel,
     dropMarble,
     placeMarble,
     triggerShake,

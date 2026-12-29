@@ -1,6 +1,6 @@
 # State Ball Merge
 
-A zen little merge game: drop balls, merge two of the same U.S. state together, and watch them grow into the next-biggest state — all the way up to the largest one you've selected.
+A little merge game: drop pieces, merge two of the same U.S. state together, and watch them grow into the next-biggest state, all the way up to the largest one on your ladder. Find states to fill your passport.
 
 Built as a static site (plain HTML/CSS/JS, no build step, no dependencies to install).
 
@@ -12,30 +12,50 @@ Or run it locally — it's a static site, so just open `index.html` directly in 
 
 ## How to play
 
-- **Aim**: mouse, or `←` / `→`
-- **Drop**: click, or `Shift` — hold either one down to drop in a stream that gradually speeds up
-- **Shake**: `Space`, or the Shake Container button — nudges everything to help stuck balls settle
-- **Restart**: `R`, or the Restart button
+Play starts a round with your last choices. Setup starts over each time and walks through theme, mode and map, with Start at the end; leaving early keeps your last choices.
 
-Merge two balls of the same state and they combine into the next-largest state. Reach the largest state in your set and you'll get a success screen — merging two of the biggest ball keeps working past that point too, just growing it a little bigger each time instead of upgrading further.
+| Action | Mouse / touch | Keyboard | Gamepad |
+|---|---|---|---|
+| Aim | Move or drag | `←` / `→` (all four arrows in Place anywhere modes) | Left stick |
+| Drop | Click; hold to stream. Touch: slide to aim, lift to drop, rest to stream | `Space` or `Shift`; hold to stream | A |
+| Shake | Shake button, or a two-finger tap | `X` | Y |
+| Menu / pause | Menu button | `Esc` | - |
+| Home | Home button | | D-pad up, during a round |
+| Next theme | Menu | `S` | In the menu |
+| Restart | Restart button | `R` | + |
+| Clear the smallest pieces | "Clear from board" on a found state's card, or a two-finger swipe left | `Backspace` | D-pad left |
+| Move in menus | | `Tab`, `Enter` | Left stick or D-pad, hold to go faster; A selects, B goes back |
+
+Merge two of the same state and they combine into the next-largest one. Reach the top of the ladder and you get a success screen; you can keep playing, and merging two of the biggest piece makes it a little bigger each time.
 
 ## Features
 
-- **Country** — play with U.S. states, Canadian provinces & territories, or Mexican states (Settings → Country). Switching restarts the game; each country remembers its own selection, and every shape mode (including the real outlines) works for both.
-- **Choose States / Provinces** — pick any subset of the current country's 50 states, 13 provinces & territories, or 31 states + Mexico City to play with (or use a region preset: Northeast, Midwest, South, West / Atlantic, Prairies, Provinces, Territories / Northwest, Northeast, West, Center, South, Yucatán). Click-and-drag across the picker to bulk select/deselect.
-- **Discovered chart** — a sidebar grid tracking every state you've unlocked so far. Click a discovered state to clear all of its balls off the board.
-- **Scoring** — points for every merge (bigger merges are worth a lot more), with your session score and all-time best both on screen.
-- **Leaderboard** — tracks your top 5 scores across completed runs, locally in `localStorage`. A run's score is banked to the board whenever you restart.
-- **Marble shape** *(prototype, this branch only)* — cycle through the default glass-marble look, a flat 2D hexagon, a rounded star, or each state's own real geographic outline (solid-colored, no flag art); the choice persists across reloads. This is a real physics swap, not just a re-skin: every non-sphere mode spawns an actual polygon collision shape (a state's outline included — simplified and decomposed into convex parts via poly-decomp), so they roll, settle, and stack differently than the circular marbles — switching the toggle mid-game rebuilds every marble on the board in place.
-- **Space mode** *(prototype, this branch only)* — toggle from Container to Space to turn off gravity: aim anywhere in the box (mouse, or `←→↑↓`/left stick) and the same controls as dropping (click, Shift, hold to stream, gamepad) place the marble at rest right there, instead of dropping it from a fixed top chute. Marbles float and bounce off the walls — sealed on all four sides so nothing can drift out of view the way container mode's shake-peek can. Every marble gently pulls on every other one, more strongly the closer their sizes are, so same-size marbles cluster and merge fastest while everything else still feels some pull; a separate, gentle pull toward the center keeps re-gathering the board too, so switching in mid-game from a gravity-piled Container board doesn't leave things stuck wherever they landed. Round marbles only — switching to Space mode forces the shape back to Marble and locks the shape toggle until you switch back.
-- **Bouncy mode** — Classic's gravity and drop chute, but marbles are nearly elastic (high restitution, low friction) and any marble that comes to rest gets an occasional random hop, so the pile never fully settles. More bouncing means far more marble-on-marble contact, which gives same-state pairs many more chances to find each other and merge. Works with every shape.
-- **Progress saves automatically** — your board, score, and discovered states persist in `localStorage`, so a reload picks up right where you left off.
-- **Ambient audio** — an optional generative background of soft chord pads and a wandering bell melody, in the same pentatonic scale as the merge/drop sound effects.
+- **Themes** (called looks in the code) change every piece, screen and sound, at any time, without touching the board. All but Flag marbles have their own art for each of the 50 states, and show the flag for provinces and Mexican states:
+  - **Passport**: a stamp with the state's bird, flower and capitol.
+  - **License plates**: the state's current plate, redrawn simply and numbered with its letters and statehood year.
+  - **Fair ribbons**: a prize rosette in the state's own color, with a gold badge showing a symbol from its seal and its motto.
+  - **Park patches**: an embroidered patch with a stitched scene of the state.
+  - **Stamp postcards**: a hand-carved rubber stamp of a place in the state.
+  - **Flag marbles**: the original theme, with a choice of marble, hexagon, star or real state outline. Each shape is a real collision shape, not a re-skin.
+- **Modes**: Classic, Bouncy, Space, Chaos, Particle, Orbit and Poles.
+- **Ending**: Can lose (the pile stays above the line, or in the other modes the board gets too full) or Endless.
+- **Map**: U.S., Canada or Mexico, each with ready-made ladders plus Pick, where you choose any three or more.
+- **Collection**: every piece there is, with a tab per theme. States you've found are in color and open a fact card; the rest are grey shapes. Each theme is its own collection: a state only counts where you were playing when you found it. Flipping tabs doesn't change the theme you play in.
+- **Achievements**: hidden until you stumble on them, then a small pop-up. The page lists only what you've earned and never says how many there are. (Spoilers in `js/achievements.js`.)
+- **Credits**: a screen on Home with every source, in step with `CREDITS.md`.
+- **Scores**: your top 5. The score in the side panel shrinks to fit as it grows.
+- **Big screens**: from 1500x940 up (a TV, or a large monitor in full screen) the drop box is wider and taller, with about twice the room. A round started there keeps its big box if the window shrinks.
+- **Saves automatically** in `localStorage`: a reload offers to resume the round. Rounds saved by the older version resume as Endless.
+- **Sound**: a merge sound per theme and optional ambient music, all synthesized.
+
+## Debug profile
+
+Add `?debug` to the address (`index.html?debug`) to test without touching the real saves. It has its own achievements, finds, scores, settings and round, and a small "Debug profile" tag in the corner. Start over clears only the debug profile. Move real progress here resets the real game's achievements, finds and round and puts them in the debug profile, replacing what was there; scores and settings stay. Leave goes back to the real game. Anything new that gets saved has to go through `Game.storage` to stay separate.
 
 ## Tech
 
 - [Matter.js](https://brm.io/matter-js/) for the physics
-- Canvas 2D for rendering (state flag SVGs clipped into circles)
+- Canvas 2D for rendering (all art is drawn in code except the flags, which are SVGs)
 - Web Audio API for all sound — no audio files, everything is synthesized
 
 ## Files
@@ -43,20 +63,43 @@ Merge two balls of the same state and they combine into the next-largest state. 
 - `index.html` — markup only
 - `css/styles.css` — all styles
 - `js/` — game logic, one file per concern, loaded in this order:
-  - `state.js` — the shared `Game.state` object (the only state modules pass between each other)
-  - `config.js` — per-country state/province lists, region presets, tier construction
-  - `state-shapes.js` — each state's and province's real outline, simplified and normalized to a circumradius of 1; generated by `download-state-shapes.js`, never hand-edited
-  - `scoring.js` — points, high-score, and leaderboard persistence
-  - `audio.js` — the synthesized sound effects and ambient music
-  - `physics.js` — Matter.js engine/renderer/walls, marble spawning (circle/hexagon/star collision body per `Game.state.marbleShape`), gravity toggle, size-weighted attraction and center pull for Space mode
-  - `chart.js` — the "Discovered" sidebar
-  - `game.js` — drop/merge rules, save/load, reset
-  - `input.js` — mouse, keyboard, hold-to-stream, gamepad
-  - `render.js` — canvas drawing (ghost marble, flag art, glass highlight, marble/hexagon shape toggle)
-  - `ui.js` — country picker, Choose States modal, success screen, how-to modal, viewport scaling
-  - `main.js` — boots the game once everything above is loaded
+  - `state.js`: the shared `Game.state` object for the live round
+  - `storage.js`: every read and write of saved data, and the `?debug` profile
+  - `config.js`: places per country, ladders, region presets, piece sizes
+  - `state-shapes.js`: real outlines, generated by `download-state-shapes.js`, never hand-edited
+  - `state-facts.js`: six fun facts per state, one per theme
+  - `state-info.js`: capitals, mottos, colors and stamp details for the 50 states; edit by hand
+  - `setup.js`: what the next round will be (look, mode, ending, map) and which states have been found in each look
+  - `scoring.js`: points, top 5
+  - `audio.js`: synthesized sounds per look, and ambient music
+  - `art-kit.js`: small drawing helpers shared by the art files below
+  - `art-passport.js`, `art-plates.js`, `art-ribbons.js`, `art-patches.js`, `art-postcards.js`: one look's art each, with its table of what each state shows
+  - `looks.js`: the list of looks, switching, and cached piece drawings
+  - `physics.js`: Matter.js engine, walls, collision shapes, forces for each mode
+  - `chart.js`: the side panel of found states
+  - `render.js`: draws the board, aim preview and pieces, and the flag marble art
+  - `art-awards.js`: the achievement icons, as small SVGs
+  - `achievements.js`: the list, the rule for each one, the pop-up and the page; other files call `Game.achievements.note(event)`
+  - `game.js`: drop and merge rules, game over, save and resume
+  - `controls.js`: the pictures in How to play; update it when a control changes
+  - `input.js`: mouse, touch, keyboard, gamepad
+  - `picker.js`: the Pick states dialog
+  - `screens.js`: Home, Setup, Game, Collection, Achievements, Credits and the dialogs
+  - `main.js`: starts everything
 - `assets/` — SVG flag images for each state and province (ASCII filenames — accents stripped, e.g. `nuevo_leon.svg`)
 - `download-flags.js` — one-off script used to fetch the flag assets
 - `download-state-shapes.js` — one-off script that builds `js/state-shapes.js` from public state and province boundary data (projects, centers, and simplifies each outline down to a physics-friendly point count; the high-resolution Mexico data gets an extra smoothing pass)
+- `CREDITS.md`: sources for facts, art references, fonts and code; add a line whenever something new comes in
+
+### Adding an achievement
+
+Add an entry to `LIST` in `achievements.js` and an icon under the same id in `art-awards.js`, then call `earn(id)` from the matching event in `EVENTS`. Some need no rule, only a field: `together: [...]` for states that must share the board, `total` and `goal` for a running total, `score` for points in one round, `all` and `in` for finding a whole country, in one theme if `in` is given (`in` also limits a `together` set to one theme).
+
+### Adding a theme
+
+1. Write a draw function in its own file (see `art-passport.js`).
+2. Add an entry to `LOOKS` in `looks.js`.
+3. Add a `body[data-look=…]` block of color and font tokens in `styles.css`.
+4. Add its sounds to `LOOK_SOUNDS` in `audio.js`, its fonts to the Google Fonts link in `index.html`, and its sources to `CREDITS.md` and the Credits screen.
 
 Each `js/` file attaches its public functions to a shared `Game` namespace (e.g. `Game.audio`, `Game.core`) instead of using bare globals, so it's a clear seam to extend — a `Game.net` module for multiplayer, for instance, would slot in the same way. Everything loads as plain `<script>` tags (no ES modules, no bundler), so `index.html` still opens directly from disk.

@@ -10,25 +10,28 @@ window.Game = window.Game || {};
 Game.state = {
   TIERS: [],
   unlockedSet: new Set([0]),
-  country: 'us', // key into Game.config.COUNTRIES — 'us' | 'canada'
-  selectedStateNames: null,
+  // What the round on the board was started with: { mode, country, ladder,
+  // ending }. Null until one starts. Changing the setup never touches a round
+  // in progress; Start copies the new choices here.
+  round: null,
+  screen: 'home', // 'home' | 'setup' | 'game' | 'collection' | 'awards' | 'credits'
+  isGameOver: false,
 
   currentTier: 0,
   nextTier: 0,
   aimX: 0,
   aimY: 0, // only meaningful in space/particle mode — free 2D placement, not just the container chute's horizontal slide
   isCooldown: false,
-  isModalOpen: false,
+  isModalOpen: false, // true whenever the board shouldn't take input: any other screen, a dialog, or game over
 
   dropCount: 0,
   mergeCount: 0,
   gameStartTime: 0,
 
   currentScore: 0,
-  highScore: 0,
 
-  // 'sphere' | 'hexagon' | 'star' — read by physics.js when spawning a body
-  // and by render.js when drawing one, so the two stay in sync.
+  // 'sphere' | 'hexagon' | 'star' | 'state' — the Flag marbles look's shape.
+  // Read through Game.looks.bodyShape(), which also covers the other looks.
   marbleShape: 'sphere',
 
   // 'classic' | 'space' | 'particle' | 'orbit' | 'poles' | 'bouncy' | 'chaos' — read by
@@ -36,7 +39,6 @@ Game.state = {
   // for which of these count as "floating"), input.js
   // (drop-at-a-fixed-chute vs. place-anywhere), game.js (chaos's
   // collision-triggered duplicate/delete) and render.js (which aim preview
-  // to draw). Every floating mode is sphere-only; see render.js's mode
-  // toggle for the forced-shape rule.
+  // to draw).
   marbleMode: 'classic'
 };
