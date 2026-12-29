@@ -47,13 +47,36 @@ Game.achievements = (function() {
     { id: 'naughty', name: 'The Naughty States', how: 'Have California, Rhode Island and Alabama on the board together.', together: ['California', 'Rhode Island', 'Alabama'] },
     { id: 'swap', name: 'Trading Places', how: 'Have Kansas and Hawaii on the board together.', together: ['Kansas', 'Hawaii'] },
     { id: 'scrambled', name: 'Scrambled States', how: 'Shake the board with ten different states on it.' },
-    { id: 'birthday-guest', name: 'Guest of Honor', how: "Have a state on the board on its own birthday." },
+    { id: 'birthday-guest', name: 'Guest of Honor', how: 'Have a state or province on the board on its own birthday.' },
     { id: 'birthday-all', name: 'Cake for Fifty', how: "Play on every state's birthday." },
     { id: 'jealous', name: 'Rhode Island Is Jealous', how: 'Have Rhode Island and Alaska on the board together.', together: ['Rhode Island', 'Alaska'] },
     { id: 'alabama-5', name: 'Alabama Is Annoyed', how: 'Clear Alabama 5 times. It noticed.', total: 'alabama', goal: 5 },
     { id: 'alabama-10', name: 'Alabama Is Really Annoyed', how: 'Clear Alabama 10 times. Stop that.', total: 'alabama', goal: 10 },
     { id: 'alabama-20', name: 'ALABAMA IS FURIOUS', how: "Clear Alabama 20 times. Now you've done it.", total: 'alabama', goal: 20 },
     { id: 'alabama-50', name: 'Alabama Will Never Forgive You', how: 'Clear Alabama 50 times. And they call it the naughty one.', total: 'alabama', goal: 50 },
+    { id: 'jealous-10', name: 'Rhode Island Has Had Enough', how: 'Make Rhode Island jealous of Alaska 10 times.', total: 'jealous', goal: 10 },
+    { id: 'alabama-wins', name: 'Alabama Gets Even', how: 'Lose a round with Alabama on the board.' },
+    { id: 'alabama-sorry', name: 'Alabama Said Sorry', how: 'After clearing it 50 times, lose a round without clearing Alabama once.' },
+    { id: 'twins-day', name: 'Happy Birthday to Both of You', how: 'Play on May 30, a birthday for two.' },
+    { id: 'twins-texas', name: 'Player Two', how: 'Have two Texases on the board at once. Twins!' },
+    { id: 'the-game', name: 'The Game', how: 'Have Ohio and Michigan on the board together. Keep them apart.', together: ['Ohio', 'Michigan'] },
+    { id: 'neighbors', name: 'Know Your Neighbors', how: 'Have Tennessee and all eight states that touch it on the board together.', together: ['Tennessee', 'Kentucky', 'Virginia', 'North Carolina', 'Georgia', 'Alabama', 'Mississippi', 'Arkansas', 'Missouri'] },
+    { id: 'only-child', name: 'Only Child', how: 'Have Maine and New Hampshire, the only state it touches, on the board together.', together: ['Maine', 'New Hampshire'] },
+    { id: 'spelling', name: 'Spelling Test', how: 'Have Mississippi, Massachusetts and Connecticut on the board together.', together: ['Mississippi', 'Massachusetts', 'Connecticut'] },
+    { id: 'directions', name: 'Directionally Challenged', how: 'Have a North, a South, a West and a New state on the board together.' },
+    { id: 'palindrome', name: 'Mirror, Mirror', how: 'Land on a score like 12,210: drop the last zero and it reads the same backwards.' },
+    { id: 'hot-streak', name: 'Hot Streak', how: 'Beat your own top score three rounds in a row.', total: 'records', goal: 3 },
+    { id: 'hands-off', name: 'Hands Off', how: 'Drop 50 pieces in a round without shaking or clearing.' },
+    { id: 'by-a-thread', name: 'By a Thread', how: 'Have pieces settle over the line, then get them all back under it.' },
+    { id: 'beginners-luck', name: "Beginner's Luck", how: 'Merge the very first two pieces of a round.' },
+    { id: 'canada-day', name: 'Oh, Canada', how: 'Drop a piece on Canada Day, July 1.' },
+    { id: 'groundhog', name: 'Six More Weeks', how: 'Have Pennsylvania on the board on Groundhog Day, February 2.' },
+    { id: 'mardi-gras', name: 'King Cake', how: 'Have Louisiana on the board on Mardi Gras.' },
+    { id: 'leap-day', name: 'See You in Four Years', how: 'Drop a piece on Leap Day, February 29.' },
+    { id: 'thanksgiving', name: 'Second Helping', how: 'Drop a piece on Thanksgiving.' },
+    { id: 'streak-3', name: 'Making It a Habit', how: 'Play three days in a row.', streak: 3 },
+    { id: 'streak-7', name: 'Every Day This Week', how: 'Play seven days in a row.', streak: 7 },
+    { id: 'streak-30', name: 'Not Missing a Day', how: 'Play 30 days in a row.', streak: 30 },
     { id: 'disney', name: 'Two Magic Kingdoms', how: 'Have California and Florida, homes of the Disney parks, on the board together.', together: ['California', 'Florida'] },
     { id: 'found-10', name: 'Getting Around', how: 'Find ten places in one theme.' },
     { id: 'found-us', name: 'Fifty for Fifty', how: 'Find every U.S. state in one theme.', all: 'us' },
@@ -260,7 +283,9 @@ Game.achievements = (function() {
     { id: 'earned-300', name: 'The 300 Club', how: 'Earn 300 achievements.', awards: 300 },
     { id: 'earned-400', name: 'Your Thumbs Called', how: 'Earn 400 achievements.', awards: 400 },
     { id: 'earned-500', name: 'Fortune 500', how: 'Earn 500 achievements.', awards: 500 },
-    { id: 'earned-600', name: 'Is This Your Job Now?', how: 'Earn 600 achievements.', awards: 600 }
+    { id: 'earned-600', name: 'Is This Your Job Now?', how: 'Earn 600 achievements.', awards: 600 },
+    { id: 'earned-700', name: 'Seventh Heaven', how: 'Earn 700 achievements.', awards: 700 },
+    { id: 'earned-all', name: 'Now What?', how: 'Earn every other achievement in the game.' }
   ];
 
   Object.entries(Game.themeAwards).forEach(([look, list]) => LIST.push(...list.map(a => ({ ...a, in: look }))));
@@ -270,6 +295,11 @@ Game.achievements = (function() {
   Object.entries(Game.stateBirthdays).forEach(([n, date]) => {
     const [month, day] = date.split('/');
     LIST.push({ id: `birthday:${n}`, name: `Happy Birthday, ${n}!`, how: `Play on ${MONTHS[month - 1]} ${day}, the day ${n} joined the Union in ${Game.stateInfo[n].year}.` });
+  });
+
+  Object.entries(Game.provinceBirthdays).forEach(([n, [date, year]]) => {
+    const [month, day] = date.split('/');
+    LIST.push({ id: `birthday:${n}`, name: `Happy Birthday, ${n}!`, how: `Play on ${MONTHS[month - 1]} ${day}, the day ${n} joined Canada in ${year}.` });
   });
 
   // Discoveries: each state the first time it comes up in play, then the first
@@ -306,7 +336,7 @@ Game.achievements = (function() {
   // Running totals, kept for good, plus the round on the board under `round`.
   const tally = Object.assign({
     rounds: 0, drops: 0, merges: 0, shakes: 0, losses: 0, points: 0,
-    clears: 0, cleared: 0, alabama: 0, restarts: 0, resumes: 0, visits: 0,
+    clears: 0, cleared: 0, alabama: 0, jealous: 0, records: 0, streak: null, restarts: 0, resumes: 0, visits: 0,
     modes: {}, countries: {}, looks: {}, shapes: {}, shapeTops: {}, cards: {}, days: {}, abroad: {}, themes: {}, round: null
   }, read(TALLY_KEY));
 
@@ -322,6 +352,7 @@ Game.achievements = (function() {
   }
   function checkAwards() {
     LIST.forEach(a => { if (a.awards && count() >= a.awards) earn(a.id); });
+    if (LIST.every(a => a.id === 'earned-all' || earned[a.id])) earn('earned-all');
   }
 
   // A round picked up from before these were tracked has an unknown past, so
@@ -371,7 +402,16 @@ Game.achievements = (function() {
     if (theme() === 'plate' && names.size >= 10) earn('plate-game');
     if (theme() === 'plate' && onBoard.length >= 30) earn('rush-hour');
     if (theme() === 'flags' && Game.looks.bodyShape() === 'star' && names.has('Texas')) earn('lone-star');
-    if (birthdayStates().some(n => names.has(n))) earn('birthday-guest');
+    if (birthdayPlaces().some(n => names.has(n))) earn('birthday-guest');
+    if (perTier[TIERS.findIndex(t => t.name === 'Texas')] >= 2) earn('twins-texas');
+    if (['North ', 'South ', 'West ', 'New '].every(word => [...names].some(n => Game.stateInfo[n] && n.startsWith(word)))) earn('directions');
+    const [month, day] = monthAndDay();
+    if (month === 2 && day === 2 && names.has('Pennsylvania')) earn('groundhog');
+    if (isMardiGras() && names.has('Louisiana')) earn('mardi-gras');
+    // Counted once each time they end up together
+    const isJealous = names.has('Rhode Island') && names.has('Alaska');
+    if (isJealous && !round().isJealous) tally.jealous++;
+    round().isJealous = isJealous;
     LIST.forEach(a => {
       if (a.in && a.in !== theme()) return;
       if (a.together && a.together.every(n => names.has(n))) earn(a.id);
@@ -401,27 +441,52 @@ Game.achievements = (function() {
     checkAwards();
   }
 
-  function today() {
-    const now = new Date();
-    return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-  }
+  const dayKey = date => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+  const today = () => dayKey(new Date());
 
-  function birthdayStates() {
+  function monthAndDay() {
     const now = new Date();
-    return Object.keys(Game.stateBirthdays).filter(n => Game.stateBirthdays[n] === `${now.getMonth() + 1}/${now.getDate()}`);
+    return [now.getMonth() + 1, now.getDate()];
+  }
+  function birthdayPlaces() {
+    const date = monthAndDay().join('/');
+    return Object.keys(Game.stateBirthdays).filter(n => Game.stateBirthdays[n] === date)
+      .concat(Object.keys(Game.provinceBirthdays).filter(n => Game.provinceBirthdays[n][0] === date));
+  }
+  // 47 days before Easter, which moves with the moon (the usual church formula)
+  function isMardiGras() {
+    const year = new Date().getFullYear();
+    const century = Math.floor(year / 100);
+    const golden = year % 19;
+    const moon = (19 * golden + century - Math.floor(century / 4) - Math.floor((century - Math.floor((century + 8) / 25) + 1) / 3) + 15) % 30;
+    const weekday = (32 + 2 * (century % 4) + 2 * Math.floor(year % 100 / 4) - moon - year % 4) % 7;
+    const shift = Math.floor((golden + 11 * moon + 22 * weekday) / 451);
+    const n = moon + weekday - 7 * shift + 114;
+    return new Date(year, Math.floor(n / 31) - 1, n % 31 + 1 - 47).toDateString() === new Date().toDateString();
+  }
+  // Days played in a row, up to and including today
+  function countStreak() {
+    if (tally.streak && tally.streak.day === today()) return;
+    const now = new Date();
+    const yesterday = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+    const isNextDay = tally.streak && tally.streak.day === yesterday;
+    tally.streak = { day: today(), length: isNextDay ? tally.streak.length + 1 : 1 };
+    LIST.forEach(a => { if (a.streak && tally.streak.length >= a.streak) earn(a.id); });
   }
   function checkCalendar() {
     const now = new Date();
     const [month, day, hour] = [now.getMonth() + 1, now.getDate(), now.getHours()];
     tally.days[today()] = 1;
+    countStreak();
+    if (month === 11 && now.getDay() === 4 && day >= 22 && day <= 28) earn('thanksgiving');
     if (hour < 4) earn('night');
     if (hour === 5 || hour === 6) earn('early');
     if (hour === 12) earn('lunch');
     if (now.getDay() === 1) earn('monday');
     if (now.getDay() === 5 && day === 13) earn('friday-13');
-    const holiday = { '3/14': 'pi-day', '7/4': 'july-4', '10/31': 'halloween', '1/1': 'new-year' }[`${month}/${day}`];
+    const holiday = { '3/14': 'pi-day', '7/4': 'july-4', '10/31': 'halloween', '1/1': 'new-year', '7/1': 'canada-day', '2/29': 'leap-day', '5/30': 'twins-day' }[`${month}/${day}`];
     if (holiday) earn(holiday);
-    birthdayStates().forEach(n => earn(`birthday:${n}`));
+    birthdayPlaces().forEach(n => earn(`birthday:${n}`));
     if (Object.keys(Game.stateBirthdays).every(n => earned[`birthday:${n}`])) earn('birthday-all');
   }
 
@@ -469,6 +534,7 @@ Game.achievements = (function() {
       if (dropCount === 1) tally.rounds++; // a round counts once something's dropped
       if (dropCount >= 200) earn('drops-in-200');
       if (dropCount >= 500) earn('drops-in-500');
+      if (dropCount >= 50 && round().shakes === 0 && round().clears === 0) earn('hands-off');
       if (ending === 'endless' && dropCount >= 200) earn('endless-200');
       if (!Game.setup.ladderOf(Game.state.round).names) earn('custom');
       if (Game.physics.WIDTH === Game.config.BIG_BOARD.width) earn('big-screen');
@@ -536,6 +602,7 @@ Game.achievements = (function() {
         earn('instant');
         if (theme() === 'postcard') earn('express-mail');
       }
+      if (dropCount === 2 && pair.every(b => b.wasDropped)) earn('beginners-luck');
       if (now - lastShakeAt <= 700) earn('shaken');
       if (usesLine() && pair.some((b, i) => ages[i] > 1200 && b.bounds.min.y < Game.core.LINE_Y)) earn('close-shave');
       if (dropCount >= 10 && pieces().length === 1) earn('last-one');
@@ -557,6 +624,8 @@ Game.achievements = (function() {
         if (performance.now() - gameStartTime < 60000) earn('top-fast');
       }
       if (currentScore > 0 && currentScore % 1000 === 0) earn('thousand');
+      const digits = String(currentScore).slice(0, -1);
+      if (currentScore >= 10000 && currentScore % 10 === 0 && digits === [...digits].reverse().join('')) earn('palindrome');
       if (currentScore === 770 || currentScore === 7770) earn('sevens');
       LIST.forEach(a => { if (a.score && currentScore >= a.score) earn(a.id); });
       checkBoard();
@@ -588,7 +657,10 @@ Game.achievements = (function() {
       if (theme() === 'patch' && pieces().length === 0) earn('no-trace');
       const award = { passport: 'declare', plate: 'revoked', ribbon: 'disqualified', postcard: isSmallest ? 'junk-mail' : null }[theme()];
       if (award) earn(award);
-      if (TIERS[tier].name === 'Alabama') tally.alabama++;
+      if (TIERS[tier].name === 'Alabama') {
+        tally.alabama++;
+        round().hasClearedAlabama = true;
+      }
       if (tier === TIERS.length - 1) earn('clear-top');
       if (usesLine() && cleared.some(b => simTime() - b.spawnTime > 1200 && b.bounds.min.y < Game.core.LINE_Y)) earn('clear-line');
       if (cleared.length >= 8) earn('sweep');
@@ -598,6 +670,8 @@ Game.achievements = (function() {
     lose() {
       const { TIERS, unlockedSet, gameStartTime, currentScore } = Game.state;
       tally.losses++;
+      if (pieces().some(b => TIERS[b.gameTier].name === 'Alabama')) earn('alabama-wins');
+      if (tally.alabama >= 50 && round().clears !== undefined && !round().hasClearedAlabama && TIERS.some(t => t.name === 'Alabama')) earn('alabama-sorry');
       if (currentScore < 1000) earn('lose-low');
       if (theme() === 'ribbon') earn('sore-loser');
       if (theme() === 'flags' && Game.looks.bodyShape() === 'sphere') earn('lost-marbles');
@@ -642,7 +716,9 @@ Game.achievements = (function() {
       round().isResumed = true;
       if (round().day && round().day !== today()) earn('resume-later');
     },
+    rescued() { earn('by-a-thread'); },
     banked({ isRecord, isFull }) {
+      tally.records = isRecord ? tally.records + 1 : 0; // in a row
       if (isRecord) earn('record');
       if (isFull) earn('top-five');
     },

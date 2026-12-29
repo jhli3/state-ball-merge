@@ -359,6 +359,7 @@ Game.core = (function() {
   const SETTLED_AGE_MS = 1200;
   const SETTLED_SPEED = 0.4;
   let overFor = 0;
+  let hadCloseCall = false; // pieces settled over the line, and it isn't clear yet
   let fillLevel = 0;
 
   Events.on(engine, 'afterUpdate', () => {
@@ -376,11 +377,21 @@ Game.core = (function() {
     }
 
     overFor = isOver ? overFor + engine.timing.lastDelta : 0;
+    if (Game.state.dropCount === 0) hadCloseCall = false;
+    if (Game.setup.modeOf(round.mode).line) {
+      if (overFor > 300) hadCloseCall = true;
+      const isClear = pieces.every(b => engine.timing.timestamp - b.spawnTime <= SETTLED_AGE_MS || b.bounds.min.y >= LINE_Y);
+      if (hadCloseCall && isClear) {
+        hadCloseCall = false;
+        Game.achievements.note('rescued');
+      }
+    }
     if (overFor > OVER_AFTER_MS) endRound();
   });
 
   function endRound() {
     Game.state.isGameOver = true;
+    hadCloseCall = false;
     bankScore();
     Game.achievements.note('lose');
     Game.scoring.renderLeaderboard();

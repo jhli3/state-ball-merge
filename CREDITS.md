@@ -7,6 +7,7 @@ Everything used in the game and in the prototype it came from (as of Dec 28, 202
 
 ## Original art and sound (made for this project, nothing to credit outside)
 - All piece art is drawn in code: Passport stamps, license plates, fair ribbons, park patches, stamp postcards, backgrounds, paper grain. Five postcard stamps are based on photos, listed under "Stamp postcards". Flag images are listed under "Flags, outlines and music".
+- All achievement badges are drawn in code (`js/art-awards.js`), using the state outlines listed under "Flags, outlines and music".
 - All sounds are synthesized live with the Web Audio API. No recordings or sound files.
 
 ## Design references (conventions only, no artwork copied)
@@ -26,7 +27,8 @@ U.S. stamp designs from 1978 on are copyrighted, so these were used only to lear
 | State birds | Wikipedia, "List of U.S. state birds": https://en.wikipedia.org/wiki/List_of_U.S._state_birds and https://simple.wikipedia.org/wiki/List_of_U.S._state_birds |
 | Connecticut state bird (American robin) | Connecticut State Library / CT.gov, "The State Bird": https://portal.ct.gov/about/state-symbols/the-state-bird |
 | State flowers | Wikipedia, "List of U.S. state and territory flowers": https://en.wikipedia.org/wiki/List_of_U.S._state_and_territory_flowers |
-| Statehood years (plate numbers) | Wikipedia, "List of U.S. states by date of admission to the Union": https://en.wikipedia.org/wiki/List_of_U.S._states_by_date_of_admission_to_the_Union |
+| Statehood years (plate numbers) and dates (birthday achievements) | Wikipedia, "List of U.S. states by date of admission to the Union": https://en.wikipedia.org/wiki/List_of_U.S._states_by_date_of_admission_to_the_Union |
+| Dates the provinces and territories joined Canada (birthday achievements) | Wikipedia, "Provinces and territories of Canada": https://en.wikipedia.org/wiki/Provinces_and_territories_of_Canada |
 | State nicknames | Wikipedia, "List of U.S. state and territory nicknames": https://en.wikipedia.org/wiki/List_of_U.S._state_and_territory_nicknames |
 | State mottos | Wikipedia, "List of U.S. state and territory mottos": https://en.wikipedia.org/wiki/List_of_U.S._state_and_territory_mottos. Two are not official: Washington's "Al-ki", and Georgia's, which comes from its seal. |
 | State capitals | Wikipedia, "List of capitals in the United States": https://en.wikipedia.org/wiki/List_of_capitals_in_the_United_States |
@@ -101,6 +103,15 @@ Each card shows a rubber stamp of a place in the state. No photo is shown in the
 
 File pages: https://commons.wikimedia.org/wiki/File:<file name>. Licenses: CC BY 2.0 https://creativecommons.org/licenses/by/2.0/, CC0 https://creativecommons.org/publicdomain/zero/1.0/.
 Checked Dec 29, 2026: author and license match each file's Commons page, and each stamp was compared with its photo. Full statehood dates are from the Wikipedia admission list already cited above.
+
+## Achievements
+Birds, flowers, seal symbols, plates and places in the theme achievements come from the sources above. The rest were checked against Wikipedia on December 29, 2026:
+- Roads and trails: [Interstate 95](https://en.wikipedia.org/wiki/Interstate_95), [Interstate 90](https://en.wikipedia.org/wiki/Interstate_90), [U.S. Route 66](https://en.wikipedia.org/wiki/U.S._Route_66), [Appalachian Trail](https://en.wikipedia.org/wiki/Appalachian_Trail), [Speed limits in the United States](https://en.wikipedia.org/wiki/Speed_limits_in_the_United_States)
+- Borders and places: [Tennessee](https://en.wikipedia.org/wiki/Tennessee), [Maine](https://en.wikipedia.org/wiki/Maine), [Four Corners](https://en.wikipedia.org/wiki/Four_Corners), [Yellowstone National Park](https://en.wikipedia.org/wiki/Yellowstone_National_Park), [The Maritimes](https://en.wikipedia.org/wiki/Maritimes)
+- Days: [Groundhog Day](https://en.wikipedia.org/wiki/Groundhog_Day), [Mardi Gras](https://en.wikipedia.org/wiki/Mardi_Gras), [Thanksgiving](https://en.wikipedia.org/wiki/Thanksgiving_(United_States)), [Canada Day](https://en.wikipedia.org/wiki/Canada_Day). Mardi Gras is worked out with the Anonymous Gregorian algorithm in [Date of Easter](https://en.wikipedia.org/wiki/Date_of_Easter).
+- Other: [Michigan–Ohio State football rivalry](https://en.wikipedia.org/wiki/Michigan%E2%80%93Ohio_State_football_rivalry), [Flag of Ohio](https://en.wikipedia.org/wiki/Flag_of_Ohio), [State fair](https://en.wikipedia.org/wiki/State_fair) (Minnesota and Texas)
+
+**Not sourced, from general knowledge:** the food pairings and rivalries (cheese, barbecue, lobster and beef, peaches, king cake), the Iowa State Fair, the casino, racing and Disney pairs, and what's on each state flag.
 
 ## Fun facts
 

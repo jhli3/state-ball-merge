@@ -217,6 +217,29 @@ Game.artAwards = (function() {
     'lost-marbles': [ROSE, path('M17 9h14l-2 5q7 4 7 12 0 6-4 10H16q-4-4-4-10 0-8 7-12z', C) + dot(19, 31, 3.5, B) + path('M27 36l3-6 3 3 3-1-2 5z', ROSE) + dot(35, 38, 3, Y) + dot(41, 34, 2.4, G) + box(16, 7, 16, 3.5, W, 1)],
     'birthday-guest': [ROSE, path('M24 6l10 23H14z', Y) + line('M20 16l7 3M17 22l13 4', R, 2.5) + dot(24, 6, 3, C) + dot(24, 34, 6.5, C) + face(24, 33.5, 1.2) + smile(24, 35.5) + line('M14 28.5h20', C, 2.5)],
     'birthday-all': [PLUM, box(10, 28, 28, 10, P, 2) + box(14, 19, 20, 9, C, 2) + box(18, 12, 12, 7, B, 2) + line('M24 12V8', C, 2) + dot(24, 7, 2, Y) + text('50', 36, 8, K)],
+    'jealous-10': [BRICK, state('Alaska', 29, 17, 11, C) + state('Rhode Island', 17, 30, 12, '#9ad14b') + face(16.5, 29, 1.1) + line('M13 26l3 1.6M20 26l-3 1.6M14.5 34q2-2.5 4 0', K, 1.3) + text('x10', 38, 8, Y, 34)],
+    'alabama-wins': [FOREST, state('Alabama', 24, 26, 13, Y) + face(24, 22, 1.2) + smile(24, 26) + path('M16 13l3 3 5-7 5 7 3-3v6H16z', OCHRE)],
+    'alabama-sorry': [ROSE, state('Alabama', 20, 25, 14, C) + face(20, 21, 1.2) + smile(20, 25) + heart(35, 18, 1.1)],
+    'twins-day': [TEAL, [15, 33].map((x, i) => box(x - 7, 22, 14, 14, C, 2) + box(x - 7, 22, 14, 4, [B, P][i], 2) + box(x - 1, 14, 2, 8, C) + dot(x, 12, 2, Y) + face(x, 30, 1)).join('')],
+    'twins-texas': [NAVY, state('Texas', 16, 25, 9, R) + face(16, 23.5, 1) + state('Texas', 33, 25, 9, Y) + face(33, 23.5, 1) + line('M14 27.5q2 1.8 4 0M31 27.5q2 1.8 4 0', K, 1.1)],
+    'the-game': [OCHRE, turn(-30, `<ellipse cx="24" cy="24" rx="14" ry="8.5" fill="${W}"/>` + line('M18 24h12M20 21.5v5M24 21.5v5M28 21.5v5', C, 1.5))],
+    'neighbors': [SLATE, state('Tennessee', 24, 24, 9, Y) + Array.from({ length: 8 }, (_, i) => dot(24 + Math.cos(i * Math.PI / 4 + 0.4) * 14, 24 + Math.sin(i * Math.PI / 4 + 0.4) * 11, 3, [B, G, P, R][i % 4])).join('')],
+    'only-child': [SKY, state('Maine', 27, 22, 13, C) + face(27, 21, 1.2) + smile(27, 25) + state('New Hampshire', 13, 31, 7, Y)],
+    'spelling': [FOREST, box(9, 12, 30, 22, C, 2) + text('MISS', 22, 9, NAVY) + text('ISS?', 31, 9, R)],
+    'directions': [PLUM, dot(24, 24, 15, C) + path('M24 12l3.5 12h-7z', R) + path('M24 36l3.5-12h-7z', NAVY) + text('?', 27, 8, K, 34) + text('?', 27, 8, K, 14)],
+    'palindrome': [SKY, line('M24 9v30', C, 2) + text('12', 28, 14, C, 14) + `<g transform="translate(48 0) scale(-1 1)">${text('12', 28, 14, Y, 14)}</g>`],
+    'hot-streak': [BRICK, [[14, 30, 0.8], [24, 23, 1.15], [35, 30, 0.8]].map(([x, y, k]) => at(x, y, k, path('M0-11q8 7 7 13-1 7-7 7t-7-7q0-4 3-6 1 2 2 2 2-3 2-9z', Y) + path('M0 1q4 3 3 5-1 3-3 3t-3-3q0-2 3-5z', C))).join('')],
+    'hands-off': [TEAL, box(15, 20, 18, 17, C, 5) + [15.5, 20.2, 25, 29.7].map((x, i) => box(x, [13, 10, 10, 13][i], 3.6, 15, C, 1.8)).join('') + line('M11 11l26 26', R, 3)],
+    'by-a-thread': [SLATE, line('M8 17h32', R, 2) + line('M24 6v16', C, 1.2) + dot(24, 29, 8, Y) + face(24, 28, 1.2) + dot(24, 32.5, 1.5, K)],
+    'beginners-luck': [FOREST, [[-4, -4], [4, -4], [-4, 4], [4, 4]].map(([x, y]) => dot(24 + x, 21 + y, 5, G)).join('') + line('M24 23q0 9 5 13', G, 2.5) + text('2', 25, 11, C)],
+    'canada-day': [BRICK, box(8, 14, 32, 20, '#fff', 1) + box(8, 14, 8, 20, R) + box(32, 14, 8, 20, R) + path('M24 16l1.5 3 2-1-.6 4 2.6-2 .5 1.5 2 .3-1.5 2.7-4 3 .3 1.5-2.8-.4V33h-.8v-3.4l-2.8.4.3-1.5-4-3L15.2 22.8l2-.3.5-1.5 2.6 2-.6-4 2 1z', R)],
+    'groundhog': [OCHRE, dot(17, 14, 3, W) + dot(31, 14, 3, W) + box(15, 12, 18, 24, W, 9) + face(24, 20, 1.3) + dot(24, 23, 1.5, K) + box(22, 24.5, 4, 3.5, C) + path('M8 40q3-9 16-9t16 9z', '#5b3d22')],
+    'mardi-gras': [PLUM, `<circle cx="24" cy="24" r="10.5" fill="none" stroke="${OCHRE}" stroke-width="8"/>` + Array.from({ length: 9 }, (_, i) => dot(24 + Math.cos(i / 9 * 6.283) * 10.5, 24 + Math.sin(i / 9 * 6.283) * 10.5, 2.6, ['#a77be0', G, Y][i % 3])).join('')],
+    'leap-day': [NAVY, box(12, 11, 24, 26, C, 2) + box(12, 11, 24, 7, R, 2) + text('29', 32, 13, K)],
+    'thanksgiving': [ROSE, [[-14, R], [-7, Y], [0, G], [7, Y], [14, R]].map(([x, c]) => line(`M24 30L${24 + x} ${14 + Math.abs(x) * 0.4}`, c, 6)).join('') + dot(24, 30, 8, W) + face(24, 27.5, 1.1) + path('M24 29l-2.5 1.5 2.5 2z', Y)],
+    'streak-3': [SLATE, [12, 24, 36].map(x => box(x - 5, 18, 10, 13, C, 1.5) + line(`M${x - 2.5} 25l2 2.5 3.5-5`, G, 1.8)).join('')],
+    'streak-7': [TEAL, [0, 1, 2, 3, 4, 5, 6].map(i => dot(24 + (i - 3) * 4.9, 24 + (i % 2 ? -5 : 5), 3.8, [R, OCHRE, Y, G, B, P, C][i])).join('')],
+    'streak-30': [BRICK, box(10, 10, 28, 28, C, 2) + Array.from({ length: 30 }, (_, i) => dot(13.5 + i % 6 * 4.2, 14.5 + Math.floor(i / 6) * 4.8, 1.5, R)).join('')],
     'jealous': [FOREST, state('Alaska', 28, 19, 13, C) + state('Rhode Island', 14, 34, 7, '#9ad14b') + face(13, 33, 0.8) + line('M11.5 37.5q1.5-1.5 3 0', K, 1)],
     'alabama-5': [SKY, state('Alabama', 24, 25, 15, Y) + face(24, 21, 1.3) + line('M21.5 27h5', K, 1.4)],
     'alabama-10': [OCHRE, state('Alabama', 24, 25, 15, Y) + face(24, 21, 1.3) + line('M21.5 28q2.5-3 5 0M19.5 17.5l3 1.8M28.5 17.5l-3 1.8', K, 1.4)],
@@ -237,6 +260,8 @@ Game.artAwards = (function() {
     'earned-300': [BRICK, counted('300', path('M14 8h20v8q0 9-10 13-10-4-10-13z', Y) + star(24, 16, 6, C))],
     'earned-400': [OCHRE, counted('400', path('M19 27V16q0-8 4-9 3 0 3 4l-1 5h7q3 0 3 3l-2 8z', C))],
     'earned-500': [NAVY, counted('500', [14, 21, 28].map((x, i) => box(x, 20 - i * 5, 6, 8 + i * 5, Y, 1)).join(''))],
+    'earned-700': [SKY, counted('700', [[17, 20, 5.5], [24, 16, 7], [31, 20, 5.5]].map(([x, y, r]) => dot(x, y, r, '#fff')).join('') + line('M18 8q6-3 12 0', Y, 2.5))],
+    'earned-all': [NAVY, burst(24, 22, 15, Y) + dot(24, 22, 10.5, C) + star(24, 22, 9, OCHRE) + line('M17 40h14', C, 2)],
     'earned-600': [SLATE, counted('600', box(12, 13, 24, 14, W, 2) + line('M20 13V9h8v4', C, 2) + box(22, 18, 4, 4, Y, 1))],
     'sound-back': [ROSE, box(19, 9, 10, 18, C, 5) + line('M14 21q0 11 10 11t10-11M24 32v7M18 39h12', C, 2.5) + line('M21 14h6M21 18h6', K, 1.4)],
     'dj': [NAVY, dot(22, 25, 14, K) + `<circle cx="22" cy="25" r="10" fill="none" stroke="${C}" stroke-opacity="0.4"/>` + dot(22, 25, 5, R) + dot(22, 25, 1.3, C) + line('M37 10v14l-8 6', C, 2.5)],
@@ -443,13 +468,15 @@ Game.artAwards = (function() {
     ICONS[id] = [color, backing + at(24, y, EMBLEM_SIZE[look], art)];
   }));
 
-  // A cake with the state on it
+  // A cake with the state on it, or a province's initials
   function birthdayIcon(name) {
-    const i = Game.config.COUNTRIES.us.names.indexOf(name);
+    const { us, canada } = Game.config.COUNTRIES;
+    const isState = us.names.includes(name);
+    const i = (isState ? us : canada).names.indexOf(name);
     const icing = [P, B, Y, G, R][i % 5];
     const candle = x => box(x - 1, 10, 2, 6, C) + path(`M${x} 5q2.5 3 0 5-2.5-2 0-5z`, Y);
     return [COLORS[i % COLORS.length], [17, 24, 31].map(candle).join('') + box(11, 16, 26, 22, C, 3)
-      + path('M11 21v-2q0-3 3-3h20q3 0 3 3v2q-2 3-4.3 0-2.2 3-4.4 0-2.1 3-4.3 0-2.2 3-4.3 0-2.2 3-4.4 0-2.3 3-4.3 0z', icing) + state(name, 24, 30, 6.5, K)];
+      + path('M11 21v-2q0-3 3-3h20q3 0 3 3v2q-2 3-4.3 0-2.2 3-4.4 0-2.1 3-4.3 0-2.2 3-4.3 0-2.2 3-4.4 0-2.3 3-4.3 0z', icing) + (isState ? state(name, 24, 30, 6.5, K) : text(Game.config.ABBRS[name], 34, 10, R))];
   }
 
   function findIcon(id) {

@@ -425,3 +425,11 @@ Game.stateBirthdays = {
   'Montana': '11/8', 'Washington': '11/11', 'Idaho': '7/3', 'Wyoming': '7/10', 'Utah': '1/4',
   'Oklahoma': '11/16', 'New Mexico': '1/6', 'Arizona': '2/14', 'Alaska': '1/3', 'Hawaii': '8/21'
 };
+
+// The day each province and territory joined Canada: [month/day, year]
+Game.provinceBirthdays = {
+  'Ontario': ['7/1', 1867], 'Quebec': ['7/1', 1867], 'Nova Scotia': ['7/1', 1867], 'New Brunswick': ['7/1', 1867],
+  'Manitoba': ['7/15', 1870], 'Northwest Territories': ['7/15', 1870], 'British Columbia': ['7/20', 1871],
+  'Prince Edward Island': ['7/1', 1873], 'Yukon': ['6/13', 1898], 'Alberta': ['9/1', 1905], 'Saskatchewan': ['9/1', 1905],
+  'Newfoundland and Labrador': ['3/31', 1949], 'Nunavut': ['4/1', 1999]
+};
