@@ -47,6 +47,13 @@ Game.achievements = (function() {
     { id: 'naughty', name: 'The Naughty States', how: 'Have California, Rhode Island and Alabama on the board together.', together: ['California', 'Rhode Island', 'Alabama'] },
     { id: 'swap', name: 'Trading Places', how: 'Have Kansas and Hawaii on the board together.', together: ['Kansas', 'Hawaii'] },
     { id: 'scrambled', name: 'Scrambled States', how: 'Shake the board with ten different states on it.' },
+    { id: 'birthday-guest', name: 'Guest of Honor', how: "Have a state on the board on its own birthday." },
+    { id: 'birthday-all', name: 'Cake for Fifty', how: "Play on every state's birthday." },
+    { id: 'jealous', name: 'Rhode Island Is Jealous', how: 'Have Rhode Island and Alaska on the board together.', together: ['Rhode Island', 'Alaska'] },
+    { id: 'alabama-5', name: 'Alabama Is Annoyed', how: 'Clear Alabama 5 times. It noticed.', total: 'alabama', goal: 5 },
+    { id: 'alabama-10', name: 'Alabama Is Really Annoyed', how: 'Clear Alabama 10 times. Stop that.', total: 'alabama', goal: 10 },
+    { id: 'alabama-20', name: 'ALABAMA IS FURIOUS', how: "Clear Alabama 20 times. Now you've done it.", total: 'alabama', goal: 20 },
+    { id: 'alabama-50', name: 'Alabama Will Never Forgive You', how: 'Clear Alabama 50 times. And they call it the naughty one.', total: 'alabama', goal: 50 },
     { id: 'disney', name: 'Two Magic Kingdoms', how: 'Have California and Florida, homes of the Disney parks, on the board together.', together: ['California', 'Florida'] },
     { id: 'found-10', name: 'Getting Around', how: 'Find ten places in one theme.' },
     { id: 'found-us', name: 'Fifty for Fifty', how: 'Find every U.S. state in one theme.', all: 'us' },
@@ -174,6 +181,19 @@ Game.achievements = (function() {
     { id: 'spot', name: 'Spot the Difference', how: 'In Flag marbles, have the blue flags of Maine, New Hampshire and Vermont together.', together: ['Maine', 'New Hampshire', 'Vermont'], in: 'flags' },
     { id: 'lone-star', name: 'Lone Star', how: 'Get Texas onto the board as a star.' },
     { id: 'lost-marbles', name: 'Lost Your Marbles', how: 'Lose a round with marbles.' },
+    // Leaving it alone. `idle`: this many minutes without touching anything, on
+    // the screen or dialog `where` if given. Earned on the first touch after.
+    { id: 'idle-1', name: 'Penny for Your Thoughts', how: 'Leave the game alone for a minute.', idle: 1 },
+    { id: 'idle-3', name: 'Anybody Home?', how: 'Leave the game alone for three minutes.', idle: 3 },
+    { id: 'idle-5', name: 'Snack Run', how: 'Leave the game alone for five minutes.', idle: 5 },
+    { id: 'idle-10', name: 'Screen Saver', how: 'Leave the game alone for ten minutes.', idle: 10 },
+    { id: 'idle-30', name: 'Gathering Dust', how: 'Leave the game alone for half an hour.', idle: 30 },
+    { id: 'idle-60', name: 'Are You Still Playing?', how: 'Leave the game alone for an hour.', idle: 60 },
+    { id: 'idle-180', name: 'Legally Abandoned', how: 'Leave the game alone for three hours.', idle: 180 },
+    { id: 'idle-home', name: 'Loitering', how: 'Stand around on Home for two minutes.', idle: 2, where: 'home' },
+    { id: 'idle-setup', name: 'Decisions, Decisions', how: 'Stare at Setup for two minutes.', idle: 2, where: 'setup' },
+    { id: 'idle-collection', name: 'Museum Nap', how: 'Doze off in the Collection for two minutes.', idle: 2, where: 'collection' },
+    { id: 'idle-menu', name: 'Long Pause', how: 'Leave the menu open for five minutes.', idle: 5, where: 'pause-modal' },
     // Everything else there is to press
     { id: 'sound-back', name: 'Is This Thing On?', how: 'Turn the sound off, then back on.' },
     { id: 'dj', name: 'Resident DJ', how: 'Switch the sound or music ten times in 15 seconds.' },
@@ -235,25 +255,72 @@ Game.achievements = (function() {
     { id: 'cards-50', name: 'Walking Encyclopedia', how: 'Read the fact cards of all 50 states.' },
     { id: 'earned-25', name: 'Overachiever', how: 'Earn 25 achievements.', awards: 25 },
     { id: 'earned-50', name: 'Extremely Overachiever', how: 'Earn 50 achievements.', awards: 50 },
-    { id: 'earned-100', name: 'Go Outside', how: 'Earn 100 achievements.', awards: 100 }
+    { id: 'earned-100', name: 'Go Outside', how: 'Earn 100 achievements.', awards: 100 },
+    { id: 'earned-200', name: 'No, Really, Go Outside', how: 'Earn 200 achievements.', awards: 200 },
+    { id: 'earned-300', name: 'The 300 Club', how: 'Earn 300 achievements.', awards: 300 },
+    { id: 'earned-400', name: 'Your Thumbs Called', how: 'Earn 400 achievements.', awards: 400 },
+    { id: 'earned-500', name: 'Fortune 500', how: 'Earn 500 achievements.', awards: 500 },
+    { id: 'earned-600', name: 'Is This Your Job Now?', how: 'Earn 600 achievements.', awards: 600 }
   ];
+
+  Object.entries(Game.themeAwards).forEach(([look, list]) => LIST.push(...list.map(a => ({ ...a, in: look }))));
+
+  // Birthdays: playing on the day a state joined the Union
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  Object.entries(Game.stateBirthdays).forEach(([n, date]) => {
+    const [month, day] = date.split('/');
+    LIST.push({ id: `birthday:${n}`, name: `Happy Birthday, ${n}!`, how: `Play on ${MONTHS[month - 1]} ${day}, the day ${n} joined the Union in ${Game.stateInfo[n].year}.` });
+  });
+
+  // Discoveries: each state the first time it comes up in play, then the first
+  // time in each theme. Ids are find:Ohio and find:Ohio:plate.
+  const STATE_FINDS = {
+    'Alabama': 'Sweet Home', 'Alaska': 'Baked Alaska', 'Arizona': 'Grand Opening', 'Arkansas': 'Diamond in the Rough',
+    'California': 'Gold Rush', 'Colorado': 'Rocky Start', 'Connecticut': 'A Dash of Nutmeg', 'Delaware': 'First in Line',
+    'Florida': 'Sunshine State of Mind', 'Georgia': 'Just Peachy', 'Hawaii': 'Hang Loose', 'Idaho': 'Small Potatoes',
+    'Illinois': 'Honest Abe', 'Indiana': 'Hoosier There?', 'Iowa': 'Field of Dreams', 'Kansas': 'Yellow Brick Road',
+    'Kentucky': "And They're Off", 'Louisiana': 'Let the Good Times Roll', 'Maine': 'Vacationland', 'Maryland': 'Feeling Crabby',
+    'Massachusetts': 'Tea Party', 'Michigan': 'High Five', 'Minnesota': 'Land of 10,000 Lakes', 'Mississippi': 'One Mississippi',
+    'Missouri': 'Show Me', 'Montana': 'Big Sky', 'Nebraska': 'All Ears', 'Nevada': 'Jackpot',
+    'New Hampshire': 'Live Free', 'New Jersey': 'What Exit?', 'New Mexico': 'Red or Green?', 'New York': 'The Big Apple',
+    'North Carolina': 'Well-Heeled', 'North Dakota': 'So Far, Fargo', 'Ohio': 'O-H-I-O', 'Oklahoma': 'Sooner or Later',
+    'Oregon': 'Oregon Trail Mix', 'Pennsylvania': 'Groundhog Day', 'Rhode Island': 'Little Rhody', 'South Carolina': 'Under the Palmetto',
+    'South Dakota': 'Set in Stone', 'Tennessee': 'The Only Ten I See', 'Texas': "Everything's Bigger", 'Utah': 'Beehive Yourself',
+    'Vermont': 'Sticky Situation', 'Virginia': 'For Lovers', 'Washington': 'Rain Check', 'West Virginia': 'Country Roads',
+    'Wisconsin': 'Say Cheese', 'Wyoming': 'Home on the Range'
+  };
+  const THEME_FINDS = {
+    passport: n => `${n}, Stamped`,
+    plate: n => `${n}, Registered`,
+    ribbon: n => `${n} Takes a Ribbon`,
+    patch: n => `${n}, Sewn On`,
+    postcard: n => `Greetings From ${n}`,
+    flags: n => `${n}, Flag Raised`
+  };
+  COUNTRIES.us.names.forEach(n => {
+    LIST.push({ id: `find:${n}`, name: STATE_FINDS[n], how: `Discover ${n}.`, isFind: true });
+    Game.looks.LOOKS.forEach(l => LIST.push({ id: `find:${n}:${l.id}`, name: THEME_FINDS[l.id](n), how: `Discover ${n} in ${l.name}.`, isFind: true }));
+  });
 
   const earned = read(EARNED_KEY) || {}; // { id: { at, date } }
   // Running totals, kept for good, plus the round on the board under `round`.
   const tally = Object.assign({
     rounds: 0, drops: 0, merges: 0, shakes: 0, losses: 0, points: 0,
-    clears: 0, cleared: 0, restarts: 0, resumes: 0, visits: 0,
-    modes: {}, countries: {}, looks: {}, shapes: {}, shapeTops: {}, cards: {}, days: {}, abroad: {}, round: null
+    clears: 0, cleared: 0, alabama: 0, restarts: 0, resumes: 0, visits: 0,
+    modes: {}, countries: {}, looks: {}, shapes: {}, shapeTops: {}, cards: {}, days: {}, abroad: {}, themes: {}, round: null
   }, read(TALLY_KEY));
 
   // --- Earning ---
-  function earn(id) {
+  function earn(id, isQuiet = false) {
     if (earned[id]) return;
     earned[id] = { at: Date.now(), date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) };
     write(EARNED_KEY, earned);
     updateCount();
-    queue.push(LIST.find(a => a.id === id));
+    if (!isQuiet) queue.push(LIST.find(a => a.id === id));
     showNext();
+    checkAwards();
+  }
+  function checkAwards() {
     LIST.forEach(a => { if (a.awards && count() >= a.awards) earn(a.id); });
   }
 
@@ -278,6 +345,10 @@ Game.achievements = (function() {
   const theme = () => Game.looks.current().id;
   // The Flag marble shape in play in Classic, or null
   const classicShape = () => Game.state.round.mode === 'classic' && theme() === 'flags' ? Game.looks.bodyShape() : null;
+  function addToTheme(key) {
+    const totals = tally.themes[theme()] || (tally.themes[theme()] = {});
+    totals[key] = (totals[key] || 0) + 1;
+  }
   const usesLine = () => Game.state.round.ending === 'lose' && Game.setup.modeOf(Game.state.round.mode).line;
 
   const engine = Game.physics.engine;
@@ -300,22 +371,34 @@ Game.achievements = (function() {
     if (theme() === 'plate' && names.size >= 10) earn('plate-game');
     if (theme() === 'plate' && onBoard.length >= 30) earn('rush-hour');
     if (theme() === 'flags' && Game.looks.bodyShape() === 'star' && names.has('Texas')) earn('lone-star');
-    const { found } = Game.setup;
+    if (birthdayStates().some(n => names.has(n))) earn('birthday-guest');
     LIST.forEach(a => {
-      if (a.together && (!a.in || a.in === theme()) && a.together.every(n => names.has(n))) earn(a.id);
-      const places = a.in ? Game.setup.foundIn(a.in) : found;
-      if (a.all && COUNTRIES[a.all].names.every(n => places[n])) earn(a.id);
+      if (a.in && a.in !== theme()) return;
+      if (a.together && a.together.every(n => names.has(n))) earn(a.id);
+      if (a.some && a.of.filter(n => names.has(n)).length >= a.some) earn(a.id);
     });
-    if (Object.keys(found).length >= 10) earn('found-10');
-    if (Object.keys(found).length >= 25) earn('found-25');
+    checkCollection();
+  }
+
+  // Everything that depends only on what's in the Collection. Also checked when
+  // the game loads, so a new one of these counts finds from before it existed.
+  function checkCollection() {
     const perLook = Game.looks.LOOKS.map(l => Game.setup.foundIn(l.id));
+    LIST.forEach(a => {
+      const places = a.in ? [Game.setup.foundIn(a.in)] : perLook;
+      if (a.all && places.some(found => COUNTRIES[a.all].names.every(n => found[n]))) earn(a.id);
+    });
+    const sizes = perLook.map(found => Object.keys(found).length);
+    if (Math.max(...sizes) >= 10) earn('found-10');
+    if (Math.max(...sizes) >= 25) earn('found-25');
     if (perLook.every(f => f['Rhode Island'])) earn('rhody');
     if (COUNTRIES.us.names.every(n => perLook.some(f => f[n]))) earn('found-mix');
-    const total = perLook.reduce((sum, f) => sum + Object.keys(f).length, 0);
+    const total = sizes.reduce((sum, n) => sum + n, 0);
     if (total >= 100) earn('found-100');
     if (total >= 300) earn('found-300');
     const everywhere = Object.values(COUNTRIES).flatMap(c => c.names);
     if (total >= everywhere.length * perLook.length) earn('found-all');
+    checkAwards();
   }
 
   function today() {
@@ -323,6 +406,10 @@ Game.achievements = (function() {
     return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
   }
 
+  function birthdayStates() {
+    const now = new Date();
+    return Object.keys(Game.stateBirthdays).filter(n => Game.stateBirthdays[n] === `${now.getMonth() + 1}/${now.getDate()}`);
+  }
   function checkCalendar() {
     const now = new Date();
     const [month, day, hour] = [now.getMonth() + 1, now.getDate(), now.getHours()];
@@ -334,15 +421,30 @@ Game.achievements = (function() {
     if (now.getDay() === 5 && day === 13) earn('friday-13');
     const holiday = { '3/14': 'pi-day', '7/4': 'july-4', '10/31': 'halloween', '1/1': 'new-year' }[`${month}/${day}`];
     if (holiday) earn(holiday);
+    birthdayStates().forEach(n => earn(`birthday:${n}`));
+    if (Object.keys(Game.stateBirthdays).every(n => earned[`birthday:${n}`])) earn('birthday-all');
   }
 
   // Milestones, checked after every event
   function checkTotals() {
     const totals = Object.assign({}, tally, { days: Object.keys(tally.days).length });
-    LIST.forEach(a => { if (a.total && totals[a.total] >= a.goal) earn(a.id); });
+    LIST.forEach(a => {
+      const from = a.in ? tally.themes[a.in] || {} : totals;
+      if (a.total && from[a.total] >= a.goal) earn(a.id);
+    });
   }
 
   const EVENTS = {
+    // A piece came up in play, dropped or merged. Goes by that, not by what's in
+    // the Collection, so places found before these existed still get their moment.
+    // A state new to you pops up once, not again for the theme.
+    encounter({ name }) {
+      if (!STATE_FINDS[name]) return;
+      const isNew = !earned[`find:${name}`];
+      earn(`find:${name}`);
+      earn(`find:${name}:${theme()}`, isNew);
+    },
+
     round() {
       if (performance.now() - lostAt < 3000) earn('again');
       lostAt = -Infinity;
@@ -363,6 +465,7 @@ Game.achievements = (function() {
       if (Game.looks.LOOKS.every(l => tally.looks[l.id])) earn('looks');
       const { dropCount, gameStartTime } = Game.state;
       tally.drops++;
+      addToTheme('drops');
       if (dropCount === 1) tally.rounds++; // a round counts once something's dropped
       if (dropCount >= 200) earn('drops-in-200');
       if (dropCount >= 500) earn('drops-in-500');
@@ -374,12 +477,14 @@ Game.achievements = (function() {
       const minutes = (performance.now() - gameStartTime) / 60000;
       if (minutes >= 10) earn('long-10');
       if (minutes >= 30) earn('long-30');
+      if (minutes >= 20 && theme() === 'passport') earn('visa');
       dropTimes = recent(dropTimes, 10000);
       if (dropTimes.length >= 25) earn('rain');
       postcardTimes = theme() === 'postcard' ? recent(postcardTimes, 10000) : [];
       if (postcardTimes.length >= 20) earn('bulk-mail');
       if (theme() === 'patch' && addToRound('patches') >= 100) earn('camper');
       if (theme() === 'passport' && new Date().getHours() >= 22) earn('red-eye');
+      if (theme() === 'patch' && new Date().getHours() >= 20) earn('campfire');
       if (Game.looks.current().id === 'flags') tally.shapes[Game.looks.bodyShape()] = 1;
       if (Game.setup.SHAPES.every(s => tally.shapes[s.id])) earn('shapes');
       const shape = classicShape();
@@ -388,7 +493,10 @@ Game.achievements = (function() {
       if (Game.audio.isMusicOn()) earn('music');
       checkCalendar();
 
-      if (lastDropAt !== null && simTime() - lastDropAt >= 60000) earn('patience');
+      if (lastDropAt !== null && simTime() - lastDropAt >= 60000) {
+        earn('patience');
+        if (theme() === 'plate') earn('dmv');
+      }
       if (theme() === 'postcard' && lastDropAt !== null && simTime() - lastDropAt >= 30000) earn('snail-mail');
       lastDropAt = simTime();
 
@@ -410,18 +518,24 @@ Game.achievements = (function() {
       const now = simTime();
       earn('first-merge');
       tally.merges++;
+      addToTheme('merges');
       tally.points += points;
       if (addToRound('merges') >= 100) earn('merges-in-100');
 
       chain = now - lastMergeAt <= 1000 ? chain + 1 : 1;
       lastMergeAt = now;
       if (theme() === 'ribbon' && chain >= 3) earn('three-peat');
+      if (theme() === 'ribbon' && chain >= 5) earn('show-off');
+      if (theme() === 'plate' && chain >= 4) earn('fender');
       if (chain >= 4) earn('chain-4');
       if (chain >= 7) earn('chain-7');
 
       const ages = pair.map(b => now - b.spawnTime);
       if (Math.max(...ages) >= 120000) earn('long-wait');
-      if (pair.some((b, i) => b.wasDropped && ages[i] <= 500)) earn('instant');
+      if (pair.some((b, i) => b.wasDropped && ages[i] <= 500)) {
+        earn('instant');
+        if (theme() === 'postcard') earn('express-mail');
+      }
       if (now - lastShakeAt <= 700) earn('shaken');
       if (usesLine() && pair.some((b, i) => ages[i] > 1200 && b.bounds.min.y < Game.core.LINE_Y)) earn('close-shave');
       if (dropCount >= 10 && pieces().length === 1) earn('last-one');
@@ -430,6 +544,7 @@ Game.achievements = (function() {
       if (isTop) {
         earn('top');
         earn(`top-${setup.mode}`);
+        if (theme() === 'ribbon') earn('champion');
         if (TIERS.length >= 11 && round().shakes === 0) earn('top-still');
         if (TIERS.length >= 11 && round().clears === 0) earn('top-tidy');
         if (round().isResumed) earn('resume-top');
@@ -452,6 +567,7 @@ Game.achievements = (function() {
       tally.shakes++;
       const names = new Set(pieces().map(b => Game.state.TIERS[b.gameTier].name));
       if (Game.state.round.country === 'us' && names.size >= 10) earn('scrambled');
+      if (theme() === 'patch' && addToRound('patchShakes') >= 5) earn('bear-tent');
       if (addToRound('shakes') >= 10 && Game.state.dropCount > 0) earn('shakes');
     },
     // pieces: the ones just cleared, already off the board
@@ -470,6 +586,9 @@ Game.achievements = (function() {
         if (theme() === 'postcard') earn('return');
       }
       if (theme() === 'patch' && pieces().length === 0) earn('no-trace');
+      const award = { passport: 'declare', plate: 'revoked', ribbon: 'disqualified', postcard: isSmallest ? 'junk-mail' : null }[theme()];
+      if (award) earn(award);
+      if (TIERS[tier].name === 'Alabama') tally.alabama++;
       if (tier === TIERS.length - 1) earn('clear-top');
       if (usesLine() && cleared.some(b => simTime() - b.spawnTime > 1200 && b.bounds.min.y < Game.core.LINE_Y)) earn('clear-line');
       if (cleared.length >= 8) earn('sweep');
@@ -484,7 +603,10 @@ Game.achievements = (function() {
       if (theme() === 'flags' && Game.looks.bodyShape() === 'sphere') earn('lost-marbles');
       lostAt = performance.now();
       if (lostAt - gameStartTime < 90000) earn('lose-fast');
-      if (Math.max(...unlockedSet) === TIERS.length - 2) earn('lose-close');
+      if (Math.max(...unlockedSet) === TIERS.length - 2) {
+        earn('lose-close');
+        if (theme() === 'ribbon') earn('runner-up');
+      }
     },
     clone() {
       if (addToRound('clones') >= 10) earn('clones');
@@ -541,6 +663,11 @@ Game.achievements = (function() {
       if (Object.keys(COUNTRIES).every(c => tally.abroad[c])) earn('abroad');
     },
     visit() { tally.visits++; },
+    // Back after `minutes` of nothing. Only the longest one gets a pop-up.
+    back({ minutes, where }) {
+      LIST.filter(a => a.idle && !a.where && minutes >= a.idle).reverse().forEach((a, i) => earn(a.id, i > 0));
+      LIST.forEach(a => { if (a.where && a.where === where && minutes >= a.idle) earn(a.id); });
+    },
     manual() { earn('manual'); },
     browsedAll() { earn('browse'); },
     readCredits() { earn('credits'); }
@@ -551,6 +678,21 @@ Game.achievements = (function() {
     checkTotals();
     write(TALLY_KEY, tally);
   }
+
+  // --- Leaving it alone ---
+  // Any touch, key or button calls this. Time with the page hidden doesn't count.
+  let lastActiveAt = performance.now();
+  function noteActive() {
+    const minutes = (performance.now() - lastActiveAt) / 60000;
+    lastActiveAt = performance.now();
+    if (minutes < 1 || document.hidden) return;
+    const dialog = document.querySelector('.modal.on');
+    note('back', { minutes, where: dialog ? dialog.id : Game.state.screen });
+  }
+  ['pointerdown', 'keydown', 'wheel'].forEach(type => window.addEventListener(type, noteActive, { capture: true, passive: true }));
+  // Browsers also send a move when the page changes under a still mouse
+  window.addEventListener('pointermove', e => { if (e.movementX || e.movementY) noteActive(); }, true);
+  document.addEventListener('visibilitychange', () => { lastActiveAt = performance.now(); });
 
   // --- The pop-up: one at a time, and never over anything ---
   // Home and the game leave room for it at the top. Everywhere else, and while
@@ -602,11 +744,15 @@ Game.achievements = (function() {
   function render() {
     const n = count();
     const grid = document.getElementById('awards-grid');
+    const finds = document.getElementById('awards-finds');
     const mine = LIST.filter(a => earned[a.id]).sort((a, b) => earned[b.id].at - earned[a.id].at);
-    document.getElementById('awards-title').textContent = n ? `Achievements: ${n} earned` : 'Achievements';
-    grid.hidden = n === 0;
-    grid.innerHTML = mine.map(a => `
+    const html = list => list.map(a => `
       <li class="award-item">${Game.artAwards.html(a.id)}<div><h3>${a.name}</h3><p>${a.how}</p><small>${earned[a.id].date}</small></div></li>`).join('');
+    document.getElementById('awards-title').textContent = n ? `Achievements: ${n} earned` : 'Achievements';
+    grid.innerHTML = html(mine.filter(a => !a.isFind));
+    finds.innerHTML = html(mine.filter(a => a.isFind));
+    grid.hidden = !grid.children.length;
+    finds.hidden = document.getElementById('awards-finds-title').hidden = !finds.children.length;
     document.getElementById('awards-note').textContent = n === 0
       ? 'None yet.'
       : n === LIST.length ? "That's every last one of them." : '';
@@ -614,5 +760,5 @@ Game.achievements = (function() {
 
   updateCount();
 
-  return { LIST, earned, note, render, updatePopup };
+  return { LIST, earned, note, noteActive, checkCollection, render, updatePopup };
 })();

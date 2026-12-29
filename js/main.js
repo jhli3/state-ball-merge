@@ -6,6 +6,7 @@
   Game.core.loadGameState();
   Game.looks.apply(Game.setup.choice.look);
   Game.screens.show('home');
+  Game.achievements.checkCollection();
 
   // Keep progress saved as you play, so a reload brings the board back as-is
   setInterval(() => { if (!Game.state.isModalOpen) Game.core.saveGameState(); }, 2000);

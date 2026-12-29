@@ -109,6 +109,7 @@ Game.core = (function() {
     Game.state.unlockedSet.add(tierIndex);
     const { name } = Game.state.TIERS[tierIndex];
     if (Game.setup.markFound(name)) Game.chart.showNewFind(name);
+    Game.achievements.note('encounter', { name });
     return isNewThisRound;
   }
 

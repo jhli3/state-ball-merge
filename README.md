@@ -43,10 +43,11 @@ Merge two of the same state and they combine into the next-largest one. Reach th
 - **Collection**: every piece there is, with a tab per theme. States you've found are in color and open a fact card; the rest are grey shapes. Each theme is its own collection: a state only counts where you were playing when you found it. Flipping tabs doesn't change the theme you play in.
 - **Achievements**: hidden until you stumble on them, then a small pop-up. The page lists only what you've earned and never says how many there are. (Spoilers in `js/achievements.js`.)
 - **Credits**: a screen on Home with every source, in step with `CREDITS.md`.
+- **Sound**: browsers keep a page silent until a click, tap or key press, and a controller button doesn't count. If that's what is holding the sound back, a note on screen says so.
 - **Scores**: your top 5. The score in the side panel shrinks to fit as it grows.
 - **Big screens**: from 1500x940 up (a TV, or a large monitor in full screen) the drop box is wider and taller, with about twice the room. A round started there keeps its big box if the window shrinks.
 - **Saves automatically** in `localStorage`: a reload offers to resume the round. Rounds saved by the older version resume as Endless.
-- **Sound**: a merge sound per theme and optional ambient music, all synthesized.
+- **Sound**: a merge sound and a quieter bump per theme, and optional ambient music, all synthesized.
 
 ## Debug profile
 
@@ -79,6 +80,7 @@ Add `?debug` to the address (`index.html?debug`) to test without touching the re
   - `chart.js`: the side panel of found states
   - `render.js`: draws the board, aim preview and pieces, and the flag marble art
   - `art-awards.js`: the achievement icons, as small SVGs
+  - `theme-awards.js`: the achievements that belong to one theme
   - `achievements.js`: the list, the rule for each one, the pop-up and the page; other files call `Game.achievements.note(event)`
   - `game.js`: drop and merge rules, game over, save and resume
   - `controls.js`: the pictures in How to play; update it when a control changes
@@ -95,11 +97,13 @@ Add `?debug` to the address (`index.html?debug`) to test without touching the re
 
 Add an entry to `LIST` in `achievements.js` and an icon under the same id in `art-awards.js`, then call `earn(id)` from the matching event in `EVENTS`. Some need no rule, only a field: `together: [...]` for states that must share the board, `total` and `goal` for a running total, `score` for points in one round, `all` and `in` for finding a whole country, in one theme if `in` is given (`in` also limits a `together` set to one theme).
 
+When a new one counts: anything about playing is earned the next time it happens, never from old saves, so it pops up during a round. Anything that only depends on the Collection goes in `checkCollection()`, which also runs when the game loads. The 25, 50, 100 and up ones count every achievement, discoveries included. `idle` ones are earned on the first touch after the game was left alone. Birthdays (`birthday:Ohio`) come from `Game.stateBirthdays` in `state-info.js`. Each state's discoveries (`find:Ohio`, `find:Ohio:plate`) are the first kind: they're earned when the state comes up in play, even if it's already in the Collection.
+
 ### Adding a theme
 
 1. Write a draw function in its own file (see `art-passport.js`).
 2. Add an entry to `LOOKS` in `looks.js`.
 3. Add a `body[data-look=…]` block of color and font tokens in `styles.css`.
-4. Add its sounds to `LOOK_SOUNDS` in `audio.js`, its fonts to the Google Fonts link in `index.html`, and its sources to `CREDITS.md` and the Credits screen.
+4. Add its sounds to `LOOK_SOUNDS` and `LOOK_TAPS` in `audio.js`, its fonts to the Google Fonts link in `index.html`, and its sources to `CREDITS.md` and the Credits screen.
 
 Each `js/` file attaches its public functions to a shared `Game` namespace (e.g. `Game.audio`, `Game.core`) instead of using bare globals, so it's a clear seam to extend — a `Game.net` module for multiplayer, for instance, would slot in the same way. Everything loads as plain `<script>` tags (no ES modules, no bundler), so `index.html` still opens directly from disk.

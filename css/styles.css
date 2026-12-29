@@ -354,9 +354,15 @@ canvas { display: block; }
 .award-item .badge { width: 72px; height: 72px; flex: none; }
 .award-item h3 { font-size: 20px; color: var(--ink); margin-bottom: 4px; }
 .award-item p { font-size: 15px; }
+.finds .award-item { padding: 10px; }
+.finds .badge { width: 52px; height: 52px; }
+.finds h3 { font-size: 17px; margin-bottom: 2px; }
+.finds p { font-size: 14px; }
 .award-item small { color: #595959; font-size: 13px; }
 /* The pop-up lets clicks through, so it can't swallow a drop */
 .award { position: fixed; top: calc(var(--top) - 10px); left: 50%; z-index: 30; display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(720px, calc(100vw - 440px)); padding: 5px 16px 5px 8px; border: 2px solid var(--button); border-radius: 14px; background: var(--chip); pointer-events: none; visibility: hidden; opacity: 0; transform: translate(-50%, -16px); transition: opacity 0.25s, transform 0.25s ease-out, visibility 0.25s; }
+.sound-hint { position: fixed; bottom: 14px; left: 50%; z-index: 30; display: none; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 20px); padding: 8px 16px; border: 2px solid var(--button); border-radius: 14px; background: var(--chip); color: var(--ink); font-weight: 700; text-align: center; pointer-events: none; }
+.sound-hint.on { display: block; }
 .award.on { visibility: visible; opacity: 1; transform: translate(-50%, 0); }
 .award .badge { width: 44px; height: 44px; flex: none; }
 .award small, .award span { font-size: 13px; line-height: 1.25; color: #4a4a4a; }

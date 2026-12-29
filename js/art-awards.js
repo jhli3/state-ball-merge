@@ -215,6 +215,29 @@ Game.artAwards = (function() {
     'spot': [NAVY, [8, 25].map(x => box(x, 14, 15, 12, B, 1) + dot(x + 7.5, 20, 3.5, Y)).join('') + dot(36.5, 17, 1.3, R) + `<circle cx="30" cy="30" r="6" fill="none" stroke="${C}" stroke-width="2.5"/>` + line('M34.5 34.5l5 5', C, 3)],
     'lone-star': [BRICK, star(24, 24, 16, C) + state('Texas', 24, 25, 6.5, NAVY)],
     'lost-marbles': [ROSE, path('M17 9h14l-2 5q7 4 7 12 0 6-4 10H16q-4-4-4-10 0-8 7-12z', C) + dot(19, 31, 3.5, B) + path('M27 36l3-6 3 3 3-1-2 5z', ROSE) + dot(35, 38, 3, Y) + dot(41, 34, 2.4, G) + box(16, 7, 16, 3.5, W, 1)],
+    'birthday-guest': [ROSE, path('M24 6l10 23H14z', Y) + line('M20 16l7 3M17 22l13 4', R, 2.5) + dot(24, 6, 3, C) + dot(24, 34, 6.5, C) + face(24, 33.5, 1.2) + smile(24, 35.5) + line('M14 28.5h20', C, 2.5)],
+    'birthday-all': [PLUM, box(10, 28, 28, 10, P, 2) + box(14, 19, 20, 9, C, 2) + box(18, 12, 12, 7, B, 2) + line('M24 12V8', C, 2) + dot(24, 7, 2, Y) + text('50', 36, 8, K)],
+    'jealous': [FOREST, state('Alaska', 28, 19, 13, C) + state('Rhode Island', 14, 34, 7, '#9ad14b') + face(13, 33, 0.8) + line('M11.5 37.5q1.5-1.5 3 0', K, 1)],
+    'alabama-5': [SKY, state('Alabama', 24, 25, 15, Y) + face(24, 21, 1.3) + line('M21.5 27h5', K, 1.4)],
+    'alabama-10': [OCHRE, state('Alabama', 24, 25, 15, Y) + face(24, 21, 1.3) + line('M21.5 28q2.5-3 5 0M19.5 17.5l3 1.8M28.5 17.5l-3 1.8', K, 1.4)],
+    'alabama-20': [BRICK, state('Alabama', 24, 25, 15, '#ef8a3c') + face(24, 21, 1.3) + line('M21 28.5q3-4 6 0M19 16.5l4 2.6M29 16.5l-4 2.6', K, 1.7) + line('M11 17q-3-3 0-6M37 17q3-3 0-6', C, 2.2)],
+    'alabama-50': [PLUM, state('Alabama', 24, 25, 15, R) + face(24, 21, 1.3) + box(20.5, 25.5, 7, 4, C, 1) + line('M22.8 25.5v4M25.2 25.5v4', K, 0.9) + line('M18.5 16l4.5 3M29.5 16L25 19', K, 2) + path('M9 20q-3-5 1-10 0 3 2 3 1-3 0-6 6 5 2 13zM39 20q3-5-1-10 0 3-2 3-1-3 0-6-6 5-2 13z', Y)],
+    'idle-1': [SKY, counted('1m', dot(24, 17, 8, Y) + text('?', 21, 11, K))],
+    'idle-3': [TEAL, counted('3m', path('M16 10h16v17H16z', W) + dot(28.5, 19, 1.3, Y) + path('M24 6l11 6H13z', R))],
+    'idle-5': [OCHRE, counted('5m', path('M15 12h18l-3 15H18z', R) + line('M21 13l1 13M27 13l-1 13', C, 2) + [16, 21, 27, 32].map(x => dot(x, 10.5, 3.6, C)).join(''))],
+    'idle-10': [NAVY, counted('10m', box(12, 8, 24, 18, K, 2) + burst(20, 16, 6, Y) + burst(29, 19, 5, P))],
+    'idle-30': [SLATE, counted('30m', [[17, 20, 5], [24, 15, 6.5], [31, 20, 5]].map(([x, y, r]) => dot(x, y, r, '#b9b2a2')).join('') + star(33, 9, 2.5, C) + star(15, 10, 2, C))],
+    'idle-60': [PLUM, counted('1h', box(11, 8, 26, 18, C, 2) + path('M20.5 12l9 5-9 5z', R))],
+    'idle-180': [FOREST, counted('3h', path('M15 27V15q0-8 9-8t9 8v12z', '#b9b2a2') + text('RIP', 20, 8, K))],
+    'idle-home': [BRICK, path('M8 24L24 10l16 14h-4v14H12V24z', C) + box(21, 27, 7, 11, W, 1) + dot(33, 31, 3, B) + path('M29.5 38q0-5 3.5-5t3.5 5z', B)],
+    'idle-setup': [TEAL, [[13, R], [24, Y], [35, B]].map(([x, c]) => dot(x, 31, 4.5, c)).join('') + text('?', 22, 14, C, 13) + text('?', 22, 14, C) + text('?', 22, 14, C, 35)],
+    'idle-collection': [OCHRE, box(9, 10, 18, 15, W, 1) + box(11, 12, 14, 11, C) + state('Texas', 18, 17.5, 4.5, R) + text('Z', 17, 9, C, 32) + text('Z', 24, 12, C, 37) + line('M10 37h28M14 31h20', C, 3)],
+    'idle-menu': [ROSE, dot(24, 24, 14, C) + box(18.5, 17, 4, 14, K, 1) + box(25.5, 17, 4, 14, K, 1) + line('M10 12q5 3 5 8M10 12q-1 5 1 9M38 12q-5 3-5 8M38 12q1 5-1 9', '#cfc8b8', 1.2)],
+    'earned-200': [SKY, counted('200', path('M24 5l9 12h-5l7 9H13l7-9h-5z', G) + dot(38, 11, 4, Y))],
+    'earned-300': [BRICK, counted('300', path('M14 8h20v8q0 9-10 13-10-4-10-13z', Y) + star(24, 16, 6, C))],
+    'earned-400': [OCHRE, counted('400', path('M19 27V16q0-8 4-9 3 0 3 4l-1 5h7q3 0 3 3l-2 8z', C))],
+    'earned-500': [NAVY, counted('500', [14, 21, 28].map((x, i) => box(x, 20 - i * 5, 6, 8 + i * 5, Y, 1)).join(''))],
+    'earned-600': [SLATE, counted('600', box(12, 13, 24, 14, W, 2) + line('M20 13V9h8v4', C, 2) + box(22, 18, 4, 4, Y, 1))],
     'sound-back': [ROSE, box(19, 9, 10, 18, C, 5) + line('M14 21q0 11 10 11t10-11M24 32v7M18 39h12', C, 2.5) + line('M21 14h6M21 18h6', K, 1.4)],
     'dj': [NAVY, dot(22, 25, 14, K) + `<circle cx="22" cy="25" r="10" fill="none" stroke="${C}" stroke-opacity="0.4"/>` + dot(22, 25, 5, R) + dot(22, 25, 1.3, C) + line('M37 10v14l-8 6', C, 2.5)],
     'quick-change': [TEAL, line('M24 15q0-5 4-5 3 0 3 3t-7 5L9 29h30L24 18', C, 2.5) + [Y, R, B, P, G, C].map((c, i) => dot(11.5 + i * 5, 35, 2.2, c)).join('')],
@@ -282,8 +305,163 @@ Game.artAwards = (function() {
     'cards-50': [FOREST, box(11, 11, 6, 26, R, 1) + box(18, 14, 5, 23, Y, 1) + box(24, 10, 6, 27, C, 1) + turn(12, box(32, 13, 5.5, 25, B, 1), 34, 37) + line('M12.5 16h3M12.5 31h3M25.5 15h3M25.5 32h3', K, 1.2) + line('M8 39h32', W, 2.5)]
   };
 
+  // Discoveries: the state's outline, on something from the theme for its six
+  const COLORS = [NAVY, TEAL, BRICK, FOREST, PLUM, OCHRE, SKY, SLATE, ROSE];
+  const THEME_ART = {
+    passport: [BRICK, box(10, 10, 28, 28, C, 1) + `<rect x="10" y="10" width="28" height="28" fill="none" stroke="${BRICK}" stroke-width="3" stroke-dasharray="0 4" stroke-linecap="round"/>`, 11, NAVY],
+    plate: [SLATE, box(7, 14, 34, 20, C, 3) + [[10, 17], [38, 17], [10, 31], [38, 31]].map(([x, y]) => dot(x, y, 1, K)).join(''), 9, R],
+    ribbon: [OCHRE, path('M17 28l-4 13 6-2 5 3 5-3 6 2-4-13z', NAVY) + dot(24, 21, 14, B) + dot(24, 21, 11, C), 8.5, NAVY, 21],
+    patch: [TEAL, path('M9 11q15-6 30 0v12q0 10-15 17Q9 33 9 23z', FOREST) + `<path d="M11.5 13q12.5-4.5 25 0v10q0 8-12.5 14Q11.5 31 11.5 23z" fill="none" stroke="${Y}" stroke-width="1.3" stroke-dasharray="2.5 2"/>`, 9.5, C, 22],
+    patchLight: [TEAL, path('M9 11q15-6 30 0v12q0 10-15 17Q9 33 9 23z', FOREST) + path('M12 13.5q12-4.5 24 0v9.5q0 8-12 13.5Q12 31 12 23z', '#fdf6e0'), 0, C, 22.5],
+    postcard: [FOREST, turn(-6, box(8, 13, 32, 22, C, 1) + box(33, 15, 5, 6, R)), 9, W],
+    flags: [NAVY, dot(24, 24, 15, C) + `<path d="M12 17q5-8 13-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`, 10.5, R]
+  };
+  // --- Emblems for each theme's own: about 20 units across, around (0, 0) ---
+  const GREY = '#8a93a0', VIOLET = '#7a56b0', ORANGE = '#ef8a3c';
+  const bird = (c, wing = 'rgba(0,0,0,0.25)') => path('M-10 5l5-4q0-7 7-7 1-4 5-4 4 0 4 4l3 1.5-3 1q0 8-8 8-6 0-7-2z', c) + path('M-3 0q5-3 8 1-3 4-8-1z', wing) + dot(7, -6.5, 0.9, K);
+  const bloom = (c, center = Y, n = 6) => Array.from({ length: n }, (_, i) => dot(Math.cos(i / n * Math.PI * 2 - 1.57) * 4.8, Math.sin(i / n * Math.PI * 2 - 1.57) * 4.8, 3.7, c)).join('') + dot(0, 0, 2.8, center);
+  const leaf = (x, y, deg) => at(x, y, 1, turn(deg, path('M0 0q4-5 9 0-5 5-9 0z', G), 0, 0));
+  const label = (s, size, fill = K, y = 0) => text(s, y + size * 0.36, size, fill, 0);
+  const peaks = (c = SLATE) => path('M-11 8l7-13 4 6 4-8 8 15z', c) + path('M-4-5l-2.5 4.6 2.5-1 2.3 1.5zM4-7l-2.5 5 2.5-1 2.5 2z', '#fff');
+  const waves = y => line(`M-10 ${y}q2.5-2.5 5 0t5 0 5 0 5 0`, B, 2);
+  const lighthouse = path('M-3.5-5h7l2 14h-11z', '#fff') + path('M-4.1-1h8.2l.6 4h-9.4z', R) + box(-3, -9, 6, 4, Y) + path('M-4-9l4-3 4 3z', K) + box(-8, 8, 16, 2.5, GREY, 1);
+  const sunrise = line('M-10 6h20', K, 2) + path('M-6 5a6 6 0 0 1 12 0z', Y) + line('M0-9v4M-8-5l3 3M8-5l-3 3', ORANGE, 2);
+  const bear = (c = W) => dot(-6, -6, 3.2, c) + dot(6, -6, 3.2, c) + dot(0, 1, 8.5, c) + `<ellipse cx="0" cy="4" rx="4" ry="3" fill="${C}"/>` + dot(0, 2.8, 1.4, K) + dot(-3.5, -1.5, 1.1, K) + dot(3.5, -1.5, 1.1, K);
+  const road = (n, c = NAVY) => path('M-8-9q8 3 16 0 3 4 1 9-1 7-9 10-8-3-9-10-2-5 1-9z', c) + path('M-8.2-8.5q8.2 3 16.4 0l1.3 4h-19z', R) + text(n, 6, 9, '#fff', 0);
+  const starAt = (x, y, r, c = Y) => star(x, y, r, c);
+  const envelope = box(-10, -7, 20, 14, '#fff', 1) + `<rect x="-10" y="-7" width="20" height="14" rx="1" fill="none" stroke="${K}" stroke-width="1.2"/>` + line('M-9-6L0 1l9-7', K, 1.2);
+  const EMBLEMS = {
+    passport: {
+      'mockingbirds': at(-2, 3, 0.8, bird(GREY)) + at(5, -6, 0.45, bird(SLATE)) + at(-7, -6, 0.45, bird(SLATE)),
+      'meadowlarks': sunrise + at(0, -1, 0.65, bird(OCHRE)),
+      'robins': bird(W) + path('M-2 3q4-6 10-6 1 7-5 7z', R),
+      'chickadees': bird(GREY) + path('M3-7q1-4 5-4 3 0 3.5 3z', K) + dot(8.5, -5.5, 1, '#fff'),
+      'bluebirds': bird(B) + heart(-5, -7, 0.6),
+      'violets': [[-5, -4], [5, -4], [0, 5]].map(([x, y]) => at(x, y, 0.6, bloom(VIOLET, Y, 5))).join(''),
+      'roses': line('M0 0v10', G, 2) + leaf(0, 7, -30) + dot(0, -3, 7, R) + line('M0-3q2-2 3 0t-3 3-5-3 5-5', '#ffb3a8', 1.3),
+      'magnolias': leaf(4, 4, 30) + turn(180, leaf(4, -4, -30), 0, 0) + bloom('#fbd9e4', OCHRE, 7) + `<circle r="8.7" fill="none" stroke="${P}" stroke-width="1"/>`,
+      'dogwoods': [0, 90, 180, 270].map(a => turn(a, path('M0 0q-6-4-4-9 2 2 4 .5 2 1.5 4-.5 2 5-4 9z', P), 0, 0)).join('') + dot(0, 0, 2, G),
+      'poultry': path('M-10-2q3 2 6 1 1-7 6-8l1-1 1 1.5 2-.5-.3 2 2.3 1-2 1.5q1 7-5 9-9 1-11-6.5z', R) + `<ellipse cx="6" cy="6" rx="3.5" ry="4.3" fill="#fff" stroke="${W}"/>` + line('M-2 5v5', OCHRE, 1.5),
+      'roadrunner': at(2, -3, 0.85, bird(W)) + line('M1 2l-3 4 2 4M5 2l4 2 1 5', OCHRE, 1.6) + line('M-11-6h5M-12-2h4M-11 6h5', GREY, 1.5),
+      'apples': path('M0-4q4-4 8-1 3 5-1 11-3 5-7 3-4 2-7-3-4-6-1-11 4-3 8 1z', R) + line('M0-4q0-4 2-6', W, 1.8) + leaf(2, -8, 0),
+      'goldfinches': bird(Y, K) + path('M4-8q2-3 5-2l1 2z', K),
+      'loon': at(0, -2, 1, bird(K, '#fff')) + dot(-1, -4, 0.7, '#fff') + dot(2, -3, 0.7, '#fff') + waves(8),
+      'declare': box(-9, -5, 18, 13, W, 2) + line('M-3-5v-3h6v3', K, 1.8) + line('M-5-5v13M5-5v13', Y, 1.5),
+      'visa': path('M-6-9H6q0 6-5 9 5 3 5 9H-6q0-6 5-9-5-3-5-9z', B) + path('M-4 8q1-4 4-5 3 1 4 5z', Y) + line('M-7-9.5H7M-7 9.5H7', W, 2),
+      'passport-500': label('500', 11, R) + line('M-10-7h20M-10 7h20', R, 1.5)
+    },
+    plate: {
+      'potato-plate': turn(-15, `<ellipse rx="9" ry="6" fill="${W}"/>` + dot(-4, -1, 0.9, K) + dot(2, 2, 0.9, K) + dot(4, -2, 0.9, K), 0, 0),
+      'motorcade': path('M-12 3l1-4 5-1 3-4h9l3 4 3 1v4z', K) + dot(-7, 4, 2.2, GREY) + dot(7, 4, 2.2, GREY) + line('M10-2v-6', K, 1) + box(5, -8, 5, 3, R),
+      'star-plates': starAt(-8, 1, 4.5, R) + starAt(0, -1, 5.5, NAVY) + starAt(8, 1, 4.5, R),
+      'i-95': at(0, 0, 0.85, road('95')),
+      'i-90': at(0, 0, 0.85, road('90', G)),
+      'turnpikes': [-7, 0, 7].map((x, i) => dot(x, i % 2 * -3 + 1, 4.5, Y) + text('¢', i % 2 * -3 + 3.5, 7, W, x)).join(''),
+      'lead-foot': path('M-9 5a9 9 0 0 1 18 0z', K) + line('M0 4l5-6', R, 2) + dot(-6, 2, 0.8, C) + dot(-4, -1, 0.8, C) + dot(0, -2.5, 0.8, C),
+      'snowbirds': dot(7, -4, 4, Y) + at(-3, 1, 0.8, bird(B, '#fff')),
+      'mountain-plates': at(0, 0, 0.9, peaks()),
+      'class-1889': label('1889', 11.5, NAVY),
+      'class-1787': label('1787', 11.5, G),
+      'class-1912': label('1912', 11.5, OCHRE),
+      'fruit-stand': dot(-5, 1, 5.5, ORANGE) + dot(5.5, 1, 5.5, '#f5a285') + line('M5.5-4q-2 5 0 10', R, 1) + leaf(-5, -5, -20) + leaf(5, -5, -20),
+      'fender': at(-7, 2, 0.7, path('M-8 3l1-4 4-1 2-4h6l2 9z', R) + dot(-3, 4, 2, K)) + at(7, 2, 0.7, path('M8 3l-1-4-4-1-2-4h-6l-2 9z', B) + dot(3, 4, 2, K)) + starAt(0, -3, 5),
+      'dmv': box(-8, -8, 16, 16, '#fff', 1.5) + `<rect x="-8" y="-8" width="16" height="16" rx="1.5" fill="none" stroke="${R}" stroke-width="1.5"/>` + label('99', 10, R),
+      'revoked': label('ABC', 9, K) + `<circle r="8.5" fill="none" stroke="${R}" stroke-width="2"/>` + line('M-6-6L6 6', R, 2),
+      'plate-500': [-7.5, 0, 7.5].map((x, i) => box(x - 3.3, -5, 6.6, 10, K, 1) + text('500'[i], 3, 8.5, C, x)).join('')
+    },
+    ribbon: {
+      'plows': line('M-9-4q6 0 9 5l8 1', W, 2.3) + path('M-3 1q4 8 10 6-5-2-4-7z', SLATE) + line('M-10 9h20', G, 1.6),
+      'eagles': path('M0-3q-3-5-11-5 1 8 9 9l-2 6h8l-2-6q8-1 9-9-8 0-11 5z', K) + dot(0, -5, 2.2, '#fff') + path('M0-5l3 1-3 1z', Y),
+      'elks': `<ellipse cy="5" rx="3.5" ry="5" fill="${W}"/>` + line('M-2 0q-6-2-6-8M-7-4h-4M2 0q6-2 6-8M7-4h4', W, 1.8) + face(0, 4, 0.8),
+      'star-ribbons': starAt(0, -5, 5) + starAt(-6, 4, 5, R) + starAt(6, 4, 5, NAVY),
+      'wheat': line('M0 10V-6', OCHRE, 1.5) + [-6, -2, 2].map(y => path(`M0 ${y + 3}q-6 0-6-5 5 0 6 5q0-5 6-5 0 5-6 5z`, OCHRE)).join('') + dot(0, -8, 2, OCHRE),
+      'miners': turn(45, line('M0-7V9', W, 2) + line('M-7-5q7-5 14 0', SLATE, 2.5), 0, 0) + turn(-45, line('M0-6V4', W, 2) + path('M-3 3h6v3q-3 5-6 0z', SLATE), 0, 0),
+      'palms': line('M0-3q2 6 0 12', W, 2.3) + line('M0-3q-6-5-9 1M0-3q6-5 9 1M0-3q-3-7-7-6M0-3q3-7 7-6', G, 2.2),
+      'ships': dot(0, -7, 2.2, NAVY) + line('M0-5V8M-5-2H5M-8 2q1 7 8 7t8-7', NAVY, 2),
+      'beehive': path('M-8 7q0-14 8-15 8 1 8 15z', Y) + line('M-6-2H6M-7.5 2.5h15', OCHRE, 1.5) + dot(0, 5, 2, K),
+      'petting-zoo': at(0, 0, 0.9, bear()),
+      'swords': [45, -45].map(a => turn(a, line('M0-9V5', SLATE, 2.2) + line('M-3.5 5h7', OCHRE, 2) + line('M0 6v3', W, 2), 0, 0)).join(''),
+      'suns': at(0, 1, 0.9, sunrise),
+      'champion': path('M-5-8H5v6q0 6-5 6t-5-6z', Y) + line('M-5-6h-3q0 5 4 5M5-6h3q0 5-4 5', Y, 1.6) + box(-1, 4, 2, 3, Y) + box(-4, 6.5, 8, 2.5, W),
+      'runner-up': label('2nd', 10, NAVY),
+      'disqualified': line('M-6-6L6 6M6-6L-6 6', R, 3.5),
+      'show-off': path('M0-9q7 6 6 11-1 6-6 6t-6-6q0-3 2-5 1 2 2 2 2-3 2-8z', R) + path('M0-1q4 4 3 6-1 2-3 2t-3-2q0-3 3-6z', Y),
+      'ribbon-500': label('500', 9.5, R)
+    },
+    patch: {
+      'patch-lights': at(0, 0, 0.9, lighthouse),
+      'waterfalls': box(-9, -8, 18, 7, G, 1) + box(-4, -8, 8, 14, B) + line('M-1.5-6V4M1.5-4V5', '#fff', 1) + waves(7),
+      'canoes': path('M-11-2q11 5 22 0-2 7-11 7T-11-2z', R) + line('M3-9L-3 4', W, 1.8) + waves(8),
+      'desert': line('M0 9V-7M-5-3v4h5M5-5v4H0', G, 3) + line('M-9 9.5H9', OCHRE, 1.8),
+      'peaks': at(0, 0, 1, peaks(NAVY)),
+      'swamps': path('M-11 0q6-4 11-2l10 1v3l-8 3h-12z', G) + dot(-3, -3, 2, G) + dot(-3, -3.3, 0.9, K) + line('M1 2l1.5 1.5L4 2l1.5 1.5L7 2', '#fff', 1) + waves(8),
+      'caves': path('M-10 9V0q0-9 10-9t10 9v9z', SLATE) + path('M-6 9V2q0-6 6-6t6 6v7z', K) + path('M0-1q-2-2-5 0l2 1 1 2 2-1 2 1 1-2 2-1q-3-2-5 0z', GREY),
+      'whale': path('M-10 1q0 7 9 7 8 0 9-7l3-4q-4 0-5 2-7-3-10-3-6 0-6 5z', B) + line('M-4-4q0-4-3-5M-4-4q0-4 3-5', B, 1.6) + dot(-6, 1, 0.9, K),
+      'wildlife': at(0, 0, 0.8, bear(OCHRE)) + `<circle r="9.5" fill="none" stroke="${R}" stroke-width="1.8"/>` + line('M-6.7-6.7L6.7 6.7', R, 1.8),
+      'dunes': dot(5, -5, 3.5, ORANGE) + path('M-11 8Q-4-5 1 2q4-4 10 6z', Y) + path('M-4-1q-2 5 4 9h-11z', OCHRE),
+      'arches': path('M-10 9q0-17 10-17T10 9H5Q5-3 0-3T-5 9z', BRICK),
+      'park-pass': box(-10, -6, 20, 12, G, 1.5) + path('M-5-4l3.5 7h-7z', C) + label('PASS', 5, C).replace('x="0"', 'x="4"'),
+      'smokies': path('M-11 8l6-9 4 4 5-7 7 12z', G) + [[-5, -5, 3], [-1, -6.5, 3.5], [4, -5.5, 3]].map(([x, y, r]) => dot(x, y, r, GREY)).join(''),
+      'bigfoot': path('M-3 9q-4-1-3-7 1-6 5-6t4 6q0 7-6 7z', W) + [[-5, -6.5, 1.2], [-2.5, -7.5, 1.3], [0, -7.5, 1.4], [2.8, -6.5, 1.9]].map(([x, y, r]) => dot(x, y, r, W)).join(''),
+      'campfire': line('M-7 8L7 4M7 8L-7 4', W, 2.5) + path('M0-9q6 6 5 9-1 4-5 4t-5-4q0-3 2-5 1 2 1 2 2-2 2-6z', ORANGE),
+      'bear-tent': path('M-11 9L0-9 11 9z', OCHRE) + at(0, 4, 0.55, bear(K)),
+      'patch-500': label('500', 10, G, -2) + line('M-8 6h16', OCHRE, 1.8)
+    },
+    postcard: {
+      'card-lights': at(-4, 0, 0.8, lighthouse) + path('M-1-7l11-4v9z', Y),
+      'bridges': line('M-11 5h22M-5 8V-7M5 8V-7', BRICK, 2) + line('M-11 0Q-7 0-5-7 0 8 5-7 7 0 11 0', BRICK, 1.3),
+      'chapels': path('M-7 9V0l7-5 7 5v9z', '#fff') + `<path d="M-7 9V0l7-5 7 5v9z" fill="none" stroke="${SLATE}" stroke-width="1.3"/>` + line('M0-5v-6M-2-9h4', SLATE, 1.5) + path('M-2 9V5q2-3 4 0v4z', BRICK),
+      'roadside': line('M0 10V-9', W, 2.2) + path('M-9-8H6l3 2.5L6-3H-9z', R) + path('M9 0H-6l-3 2.5L-6 5H9z', TEAL),
+      'derby': `<path d="M-5 8q-6-16 5-16t5 16" fill="none" stroke="${SLATE}" stroke-width="3.5"/>` + [[-5.5, 3], [-5, -3], [5.5, 3], [5, -3]].map(([x, y]) => dot(x, y, 0.8, C)).join(''),
+      'space-race': turn(25, path('M0-11q5 5 4 13h-8q-1-8 4-13z', '#fff') + `<path d="M0-11q5 5 4 13h-8q-1-8 4-13z" fill="none" stroke="${K}"/>` + dot(0, -3, 1.7, B) + path('M-4 1l-3 5 3-1zM4 1l3 5-3-1z', R) + path('M-2 3h4L0 10z', ORANGE), 0, 0),
+      'water-feature': [[-6, 2, 0.7], [0, -3, 1], [6, 2, 0.7]].map(([x, y, k]) => at(x, y, k, path('M0-7Q6 1 4.5 5T0 9-4.5 5 0-7z', B))).join(''),
+      'all-aboard': box(-9, -3, 12, 7, K, 1) + box(2, -8, 7, 12, R, 1) + box(4, -6, 3.5, 4, C) + box(-7, -8, 3, 5, K) + [-6, 0, 6].map(x => dot(x, 6, 2.5, SLATE)).join(''),
+      'gothic': line('M0 10V-1M-5-9v4q0 4 5 4t5-4v-4M0-9v8', SLATE, 2),
+      'alamo': path('M-11 8V-3h6q1-5 5-6 4 1 5 6h6V8z', '#d9b77c') + path('M-2 8V3q2-3 4 0v5z', K) + box(-8, 1, 2.5, 3.5, K) + box(5.5, 1, 2.5, 3.5, K),
+      'field-trip': path('M-2-8h4v2q5 2 5 9l2 3H-9l2-3q0-7 5-9z', OCHRE) + dot(0, 8, 1.8, W) + line('M2-3l-1.5 3 2 2-1 3', K, 1),
+      'up-and-away': path('M0-10q8 0 8 7 0 5-6 9h-4q-6-4-6-9 0-7 8-7z', R) + path('M0-10q3 2 3 7t-2 9h-2q-2-4-2-9t3-7z', Y) + box(-2, 7.5, 4, 3, W),
+      'columns': path('M-10-5L0-10l10 5z', GREY) + [-7, -2.3, 2.3, 7].map(x => box(x - 1.2, -4, 2.4, 10, GREY)).join('') + box(-10, 6.5, 20, 2.5, GREY),
+      'elevator': box(-6, -5, 5, 14, K) + box(-1, -8, 4, 17, SLATE) + line('M1-8v-3', K, 1) + line('M8 5V-5m-2.5 2.5L8-5l2.5 2.5', R, 1.6),
+      'express-mail': at(1, 0, 0.8, envelope) + line('M-12-4h4M-12 0h3M-12 4h4', R, 1.6),
+      'junk-mail': at(0, -4, 0.6, envelope) + at(0, 5, 0.45, path('M-10-6H10L8 14H-8z', SLATE)),
+      'postcard-500': label('500', 11, NAVY) + line('M-9 7q2-2 4.5 0T0 7t4.5 0T9 7', NAVY, 1.2)
+    },
+    flags: {
+      'bear-flag': at(0, 2, 0.9, bear()) + starAt(-9, -9, 3.5, R),
+      'union-jack': box(-11, -7.5, 22, 15, NAVY) + line('M-10-6.5L10 6.5M10-6.5L-10 6.5', '#fff', 2.5) + line('M0-7.5v15M-11 0h22', '#fff', 5) + line('M0-7.5v15M-11 0h22', R, 2.6),
+      'bird-flags': path('M-9 9q-1-9 5-10-3-9 4-9 4 0 5 3l6 5-6-1q2 9-4 12z', '#b9cbd8') + dot(1, -7, 0.9, K) + path('M4-6l7 5-6-1z', ORANGE),
+      'star-map': [[-10, -5], [-5, -7], [-1, -4], [2, 0], [2, 6], [9, 7], [10, 1]].map(([x, y], i, a) => (i ? line(`M${a[i - 1].join(' ')}L${x} ${y}`, GREY, 0.8) : '')).join('') + [[-10, -5], [-5, -7], [-1, -4], [2, 0], [2, 6], [9, 7], [10, 1]].map(([x, y]) => starAt(x, y, 2.8, OCHRE)).join(''),
+      'saltires': box(-10, -7, 20, 14, '#fff') + `<rect x="-10" y="-7" width="20" height="14" fill="none" stroke="${GREY}"/>` + line('M-8-5.5L8 5.5M8-5.5L-8 5.5', R, 3),
+      'checkered': [0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => box(-10 + c * 5, -10 + r * 5, 5, 5, (r + c) % 2 ? Y : K)).join('')).join(''),
+      'pennant': path('M-9-9L10-5 5 0l5 5L-9 9z', '#fff') + line('M-9-6L8-3M-9 6L8 3', R, 2) + path('M-9-9L0 0l-9 9z', NAVY) + dot(-5.5, 0, 2, '#fff') + line('M-10-11v22', W, 1.8),
+      'flags-500': dot(0, -1, 9, B) + line('M-6-5q3-4 7-3', '#fff', 2) + label('500', 7.5, '#fff', 0)
+    }
+  };
+  const EMBLEM_SIZE = { passport: 0.95, plate: 0.95, ribbon: 0.85, patch: 0.95, postcard: 0.85, flags: 1.15 };
+  Object.entries(EMBLEMS).forEach(([look, list]) => Object.entries(list).forEach(([id, art]) => {
+    const [color, backing, , , y = 24] = THEME_ART[look === 'patch' ? 'patchLight' : look];
+    ICONS[id] = [color, backing + at(24, y, EMBLEM_SIZE[look], art)];
+  }));
+
+  // A cake with the state on it
+  function birthdayIcon(name) {
+    const i = Game.config.COUNTRIES.us.names.indexOf(name);
+    const icing = [P, B, Y, G, R][i % 5];
+    const candle = x => box(x - 1, 10, 2, 6, C) + path(`M${x} 5q2.5 3 0 5-2.5-2 0-5z`, Y);
+    return [COLORS[i % COLORS.length], [17, 24, 31].map(candle).join('') + box(11, 16, 26, 22, C, 3)
+      + path('M11 21v-2q0-3 3-3h20q3 0 3 3v2q-2 3-4.3 0-2.2 3-4.4 0-2.1 3-4.3 0-2.2 3-4.3 0-2.2 3-4.4 0-2.3 3-4.3 0z', icing) + state(name, 24, 30, 6.5, K)];
+  }
+
+  function findIcon(id) {
+    const [kind, name, look] = id.split(':');
+    if (kind === 'birthday') return birthdayIcon(name);
+    if (!look) return [COLORS[Game.config.COUNTRIES.us.names.indexOf(name) % COLORS.length], state(name, 24, 24, 15, C)];
+    const [color, art, size, fill, y = 24] = THEME_ART[look];
+    return [color, art + state(name, 24, y, size, fill)];
+  }
+
   function html(id) {
-    const [color, art] = ICONS[id];
+    const [color, art] = ICONS[id] || findIcon(id);
     return `<svg class="badge" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23.5" fill="${color}"/><circle cx="24" cy="24" r="21.8" fill="none" stroke="#fff6e0" stroke-opacity="0.45" stroke-width="1"/>${art}</svg>`;
   }
 

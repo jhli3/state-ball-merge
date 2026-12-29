@@ -237,9 +237,6 @@ Game.input = (function() {
     if (fingers.size === 0) gesture = null;
   });
 
-  // Browsers pause sound until a tap, and again after a call or an app switch
-  window.addEventListener('pointerup', () => Game.audio.wake());
-
   // A finger has nothing to hover with, and would leave the last button it
   // touched looking hovered. A mouse or trackpad turns hover back on.
   function noteHover(e) {
@@ -292,11 +289,10 @@ Game.input = (function() {
     setGamepadFocus(null);
   }
 
-  // Picks the closest focusable element in `dir` from the current focus,
-  // scoring candidates by distance along the pressed axis plus a penalty
-  // for not being lined up with it — the same weighting a TV/console UI uses so
-  // "down" lands on the item visually below rather than just the next one
-  // in DOM order. Returns false when there's nothing that way.
+  // Left and right step along the row, then carry on to the next or previous
+  // one like reading a page, so they never stick or leap somewhere unrelated.
+  // Up and down take the closest thing that way, favoring what's lined up.
+  // Returns false when there's nothing that way.
   function moveGamepadFocus(dir) {
     const els = getFocusableEls();
     if (els.length === 0) return false;
@@ -307,37 +303,36 @@ Game.input = (function() {
     }
 
     const cur = gamepadFocusEl.getBoundingClientRect();
-    const cx = cur.left + cur.width / 2;
-    const cy = cur.top + cur.height / 2;
-
+    const midX = r => r.left + r.width / 2;
+    const midY = r => r.top + r.height / 2;
+    const isSideways = dir === 'left' || dir === 'right';
     let best = null;
     let bestScore = Infinity;
 
     els.forEach(el => {
       if (el === gamepadFocusEl) return;
       const r = el.getBoundingClientRect();
-      const ex = r.left + r.width / 2;
-      const ey = r.top + r.height / 2;
-      const dx = ex - cx;
-      const dy = ey - cy;
-
       // Has to lie fully past the current center: a wide button above isn't
       // "right" of a narrow one just because its middle is.
-      const isSideways = dir === 'left' || dir === 'right';
-      const primary = { right: dx, left: -dx, down: dy, up: -dy }[dir];
-      const isPast = { right: r.left > cx, left: r.right < cx, down: r.top > cy, up: r.bottom < cy }[dir];
+      const isPast = { right: r.left > midX(cur), left: r.right < midX(cur), down: r.top > midY(cur), up: r.bottom < midY(cur) }[dir];
       if (!isPast) return;
 
-      // Drift is the gap between the two elements' edges, so a wide button
-      // counts as lined up with everything directly under it, and lined-up
-      // ones come first. Center distance only settles ties.
-      const gap = isSideways
-        ? Math.max(0, r.top - cur.bottom, cur.top - r.bottom)
-        : Math.max(0, r.left - cur.right, cur.left - r.right);
-      const score = primary + (gap > 0 ? 200 + gap * 2.2 : 0) + Math.abs(isSideways ? dy : dx) * 0.1;
+      let score;
+      if (isSideways) {
+        if (r.top >= cur.bottom || r.bottom <= cur.top) return; // another row
+        score = Math.abs(midX(r) - midX(cur)) + Math.abs(midY(r) - midY(cur)) * 0.1;
+      } else {
+        // Drift is the gap between the two elements' edges, so a wide button
+        // counts as lined up with everything directly under it. Sharing a left
+        // edge or a middle settles ties.
+        const gap = Math.max(0, r.left - cur.right, cur.left - r.right);
+        score = Math.abs(midY(r) - midY(cur)) + (gap > 0 ? 200 + gap * 2.2 : 0)
+          + Math.min(Math.abs(r.left - cur.left), Math.abs(midX(r) - midX(cur))) * 0.1;
+      }
       if (score < bestScore) { bestScore = score; best = el; }
     });
 
+    if (!best && isSideways) best = els[els.indexOf(gamepadFocusEl) + (dir === 'right' ? 1 : -1)];
     if (best) setGamepadFocus(best);
     return Boolean(best);
   }
@@ -374,12 +369,22 @@ Game.input = (function() {
   const SCROLL_SPEED = 1.1; // px per ms
   let held = null; // { dir, age, nextAt, lastAt, isScrolling, isSpent }
 
+  const STICK_PUSH = 0.35, STICK_RELEASE = 0.2, STICK_TURN = 1.8;
+  let stickDir = null;
+
   function menuDirection(pad) {
     const button = [['up', 12], ['down', 13], ['left', 14], ['right', 15]].find(([, i]) => pad.buttons[i] && pad.buttons[i].pressed);
     if (button) return button[0];
+    // A stick rarely goes perfectly straight or all the way, so a light push
+    // counts, and once it's going one way it takes a clear turn or a near
+    // release to change that.
     const x = pad.axes[0] || 0, y = pad.axes[1] || 0;
-    if (Math.max(Math.abs(x), Math.abs(y)) <= 0.5) return null;
-    return Math.abs(y) >= Math.abs(x) ? (y < 0 ? 'up' : 'down') : (x < 0 ? 'left' : 'right');
+    const isStickHeld = stickDir !== null;
+    const wasVertical = stickDir === 'up' || stickDir === 'down';
+    if (Math.max(Math.abs(x), Math.abs(y)) <= (isStickHeld ? STICK_RELEASE : STICK_PUSH)) return stickDir = null;
+    const lean = !isStickHeld ? 1 : wasVertical ? STICK_TURN : 1 / STICK_TURN;
+    const isVertical = Math.abs(y) * lean >= Math.abs(x);
+    return stickDir = isVertical ? (y < 0 ? 'up' : 'down') : (x < 0 ? 'left' : 'right');
   }
 
   function scrollMenu(distance) {
@@ -453,6 +458,7 @@ Game.input = (function() {
 
     const wasUsingGamepad = document.body.classList.contains('using-gamepad');
     const direction = menuDirection(pad);
+    if (direction || pad.buttons.some(b => b.pressed)) Game.achievements.noteActive();
     if (!wasUsingGamepad && (direction || pad.buttons.some((b, i) => justPressed(i)))) setUsingGamepad(true);
 
     const modalOpen = Game.state.isModalOpen;

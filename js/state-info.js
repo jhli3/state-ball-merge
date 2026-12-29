@@ -410,3 +410,18 @@ Game.stateInfo = {
     capitol: { k: "block", c: "#d8cdb8", n: "State Capitol, office building with no dome" }
   }
 };
+
+// The day each state joined the Union, month/day: when it ratified the
+// Constitution for the first 13, its admission for the rest. The year is above.
+Game.stateBirthdays = {
+  'Delaware': '12/7', 'Pennsylvania': '12/12', 'New Jersey': '12/18', 'Georgia': '1/2', 'Connecticut': '1/9',
+  'Massachusetts': '2/6', 'Maryland': '4/28', 'South Carolina': '5/23', 'New Hampshire': '6/21', 'Virginia': '6/25',
+  'New York': '7/26', 'North Carolina': '11/21', 'Rhode Island': '5/29', 'Vermont': '3/4', 'Kentucky': '6/1',
+  'Tennessee': '6/1', 'Ohio': '3/1', 'Louisiana': '4/30', 'Indiana': '12/11', 'Mississippi': '12/10',
+  'Illinois': '12/3', 'Alabama': '12/14', 'Maine': '3/15', 'Missouri': '8/10', 'Arkansas': '6/15',
+  'Michigan': '1/26', 'Florida': '3/3', 'Texas': '12/29', 'Iowa': '12/28', 'Wisconsin': '5/29',
+  'California': '9/9', 'Minnesota': '5/11', 'Oregon': '2/14', 'Kansas': '1/29', 'West Virginia': '6/20',
+  'Nevada': '10/31', 'Nebraska': '3/1', 'Colorado': '8/1', 'North Dakota': '11/2', 'South Dakota': '11/2',
+  'Montana': '11/8', 'Washington': '11/11', 'Idaho': '7/3', 'Wyoming': '7/10', 'Utah': '1/4',
+  'Oklahoma': '11/16', 'New Mexico': '1/6', 'Arizona': '2/14', 'Alaska': '1/3', 'Hawaii': '8/21'
+};

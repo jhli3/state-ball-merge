@@ -63,6 +63,7 @@ Game.audio = (function() {
     isSoundOn = isOn;
     Game.setup.write(SOUND_KEY, isOn);
     setToggle('sound-toggle', 'Sound', isOn, isOn ? SPEAKER + WAVES : SPEAKER + SLASH);
+    if (audioCtx) updateHint();
   }
 
   function initAudio() {
@@ -72,6 +73,7 @@ Game.audio = (function() {
       filterNode.type = 'lowpass';
       filterNode.frequency.setValueAtTime(1400, audioCtx.currentTime);
       filterNode.connect(audioCtx.destination);
+      audioCtx.addEventListener('statechange', updateHint);
     }
     wake();
   }
@@ -80,6 +82,28 @@ Game.audio = (function() {
   function wake() {
     if (audioCtx && audioCtx.state !== 'running') audioCtx.resume();
   }
+
+  // Browsers hold sound back until a click, tap or key press, and a controller
+  // button doesn't count. Sounds wanted before then are skipped, or they'd all
+  // play at once later, and a note says what to do.
+  const hint = document.getElementById('sound-hint');
+  let hintTimer = 0;
+  function isReady() {
+    initAudio();
+    if (audioCtx.state === 'running') return true;
+    if (!hintTimer) hintTimer = setTimeout(() => { hintTimer = 0; updateHint(true); }, 400); // it may just be starting
+    return false;
+  }
+  function updateHint(wasBlocked = false) {
+    const isBlocked = isSoundOn && audioCtx.state !== 'running';
+    if (hint && (!isBlocked || wasBlocked === true)) hint.classList.toggle('on', isBlocked);
+  }
+  // Has to happen inside the click or key press itself
+  function unlock() {
+    if (isSoundOn) initAudio();
+    else wake();
+  }
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(type => window.addEventListener(type, unlock, true)); // which one counts varies by browser
 
   function startAmbientDrone() {
     initAudio();
@@ -218,8 +242,7 @@ Game.audio = (function() {
   });
 
   function playZenTone(tier, velocity = 1, isMerge = false) {
-    if (!isSoundOn) return;
-    initAudio();
+    if (!isSoundOn || !isReady()) return;
     const now = performance.now();
 
     if (!isMerge) {
@@ -270,8 +293,7 @@ Game.audio = (function() {
   }
 
   function playPopSound(pitch = 1) {
-    if (!isSoundOn) return;
-    initAudio();
+    if (!isSoundOn || !isReady()) return;
     const now = audioCtx.currentTime;
 
     // The "bloop": a sine that rises quickly in pitch under a very fast
@@ -310,8 +332,8 @@ Game.audio = (function() {
 
   // --- Look sounds ---
   // The Flag marbles look plays the original pentatonic plinks for everything.
-  // Every other look has its own merge sound, and stays quiet on drops and
-  // bumps so the merges stand out.
+  // Every other look has its own merge sound, and a short, quiet tap of the
+  // same material for drops and bumps, so the merges still stand out.
   function tone(freq, duration, volume, type = 'sine', delay = 0) {
     const now = audioCtx.currentTime + delay;
     const osc = audioCtx.createOscillator();
@@ -392,18 +414,55 @@ Game.audio = (function() {
     }
   };
 
+  // Drops and bumps. v: how hard, 0 to 1.
+  const LOOK_TAPS = {
+    thunk(t, v) {
+      noise(0.05, 1100 - t * 500, 0.4 * v);
+      tone(210 - t * 90, 0.07, 0.18 * v);
+    },
+    triangle(t, v) {
+      const f = 2300 - t * 900;
+      tone(f, 0.16, 0.09 * v);
+      tone(f * 1.42, 0.1, 0.06 * v);
+      noise(0.015, 3500, 0.08 * v, 'highpass');
+    },
+    ding(t, v) {
+      tone(1320 - t * 700, 0.14, 0.15 * v);
+      noise(0.03, 900, 0.4 * v);
+    },
+    plunk(t, v) {
+      const step = Math.round((1 - t) * 10);
+      tone(noteFreq(12 + Math.floor(step / 5) * 12 + PENTATONIC_OFFSETS[step % 5]), 0.16, 0.16 * v);
+    },
+    flick(t, v) {
+      noise(0.03, 2100 - t * 800, 0.45 * v, 'bandpass');
+      tone(620 - t * 240, 0.05, 0.14 * v, 'triangle');
+    }
+  };
+  const TAP_COOLDOWN = 60; // ms, so a pile settling doesn't rattle
+  let lastTapAt = 0;
+
+  function playTap(tier, speed) {
+    const tap = LOOK_TAPS[Game.looks.current().sound];
+    if (!tap) { playZenTone(tier, speed); return; }
+    const now = performance.now();
+    if (!isSoundOn || now - lastTapAt < TAP_COOLDOWN || !isReady()) return;
+    lastTapAt = now;
+    const strength = Math.min(1, Math.max(0.3, speed / 10)) * (isShakingActive ? 0.35 : 1);
+    tap(Math.min(1, tier / Math.max(1, Game.state.TIERS.length - 1)), strength);
+  }
+
   function playMerge(tier) {
     const sound = LOOK_SOUNDS[Game.looks.current().sound];
     if (!sound) { playZenTone(tier + 2, 5, true); return; }
-    if (!isSoundOn) return;
-    initAudio();
+    if (!isSoundOn || !isReady()) return;
     sound(tier / Math.max(1, Game.state.TIERS.length - 1));
   }
   function playDrop(tier) {
-    if (!Game.looks.current().sound) playZenTone(tier, 2);
+    playTap(tier, Game.looks.current().sound ? 4 : 2);
   }
   function playBump(tier, speed) {
-    if (!Game.looks.current().sound) playZenTone(tier, speed);
+    playTap(tier, speed);
   }
 
   document.getElementById('sound-toggle').addEventListener('click', () => {
@@ -418,11 +477,10 @@ Game.audio = (function() {
 
   // An achievement: two soft notes, quieter than a merge and just after it.
   function playAward() {
-    if (!isSoundOn) return;
-    initAudio();
+    if (!isSoundOn || !isReady()) return;
     tone(784, 0.5, 0.07, 'sine', 0.18);
     tone(1175, 0.8, 0.06, 'sine', 0.32);
   }
 
-  return { isSoundOn: () => isSoundOn, isMusicOn: () => isAmbientPlaying, initAudio, wake, playZenTone, playAward, playMerge, playDrop, playBump, playPopSound, setShaking };
+  return { isSoundOn: () => isSoundOn, isMusicOn: () => isAmbientPlaying, initAudio, playZenTone, playAward, playMerge, playDrop, playBump, playPopSound, setShaking };
 })();
