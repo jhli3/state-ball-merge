@@ -19,19 +19,25 @@ Game.chart = (function() {
     Game.looks.paint(slotsEl);
   }
 
+  function placeRows(name, country) {
+    const { capital, year, bird, flower } = Game.placeInfo[name];
+    if (country === 'canada') return [['Joined Canada', Game.provinceBirthdays[name][1]], ['Capital', capital], ['Bird', bird], ['Flower', flower]];
+    // Mexico City isn't a state: it's the country's capital
+    return [['Country', 'Mexico'], ...(capital ? [['Statehood', year], ['Capital', capital]] : [['Capital of', 'Mexico']])];
+  }
+
   // The date a state was found only shows in the Collection, not mid-game.
   // artSize: the radius to draw the piece at, bigger for the full card.
   function cardHTML(name, artSize) {
     const look = Game.looks.current();
     const place = Game.looks.placeFor(name);
     const { info } = place;
-    const country = Game.config.COUNTRIES[place.country];
     const rows = info
       ? [['Statehood', info.year], ['Capital', info.capital], ['Bird', info.bird.n], ['Flower', info.flower.n]]
-      : [['Country', country.label], ['Size rank', `${place.number} of ${place.total}, smallest first`]];
+      : placeRows(name, place.country);
     const extra = info && look.extra && look.extra(place);
     if (extra) rows.push(extra);
-    const fact = info && Game.stateFacts[name][look.id];
+    const fact = (Game.stateFacts[name] || Game.placeInfo[name].facts)[look.id];
     return `
       ${Game.state.screen === 'collection' ? `<span class="found-stamp">${look.found} ${Game.setup.found[name]}</span>` : ''}
       ${look.card && `<div class="card-kind">${look.card}</div>`}
@@ -45,7 +51,13 @@ Game.chart = (function() {
       </div>`;
   }
 
-  function renderFind(name = Game.setup.lastFind()) {
+  // The newest place to come up this round, out of those found in this look.
+  // Only this round's: the last find could be from another country's round.
+  function newestThisRound() {
+    return [...Game.state.unlockedSet].map(i => Game.state.TIERS[i]?.name).filter(name => Game.setup.found[name]).pop();
+  }
+
+  function renderFind(name = newestThisRound()) {
     const isFound = Boolean(name && Game.setup.found[name]);
     findEl.hidden = !isFound; // nothing to show until the first find
     findEl.innerHTML = isFound ? cardHTML(name, 90) : '';

@@ -127,8 +127,7 @@ Game.setup = (function() {
   return {
     MODES, SHAPES, choice, set, begin, cancel, commit, read, write,
     laddersFor, modeOf, ladderOf, ladderLabel, namesFor, title, markFound, foundIn,
-    // The current look's collection. Finds are added in order, so the last is the newest.
-    get found() { return foundIn(Game.looks.current().id); },
-    lastFind() { return Object.keys(this.found).pop(); }
+    // The current look's collection
+    get found() { return foundIn(Game.looks.current().id); }
   };
 })();

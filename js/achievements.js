@@ -303,7 +303,8 @@ Game.achievements = (function() {
   });
 
   // Discoveries: each state the first time it comes up in play, then the first
-  // time in each theme. Ids are find:Ohio and find:Ohio:plate.
+  // time in each theme. Ids are find:Ohio and find:Ohio:plate;
+  // the theme titles are in find-names.js.
   const STATE_FINDS = {
     'Alabama': 'Sweet Home', 'Alaska': 'Baked Alaska', 'Arizona': 'Grand Opening', 'Arkansas': 'Diamond in the Rough',
     'California': 'Gold Rush', 'Colorado': 'Rocky Start', 'Connecticut': 'A Dash of Nutmeg', 'Delaware': 'First in Line',
@@ -319,17 +320,9 @@ Game.achievements = (function() {
     'Vermont': 'Sticky Situation', 'Virginia': 'For Lovers', 'Washington': 'Rain Check', 'West Virginia': 'Country Roads',
     'Wisconsin': 'Say Cheese', 'Wyoming': 'Home on the Range'
   };
-  const THEME_FINDS = {
-    passport: n => `${n}, Stamped`,
-    plate: n => `${n}, Registered`,
-    ribbon: n => `${n} Takes a Ribbon`,
-    patch: n => `${n}, Sewn On`,
-    postcard: n => `Greetings From ${n}`,
-    flags: n => `${n}, Flag Raised`
-  };
   COUNTRIES.us.names.forEach(n => {
     LIST.push({ id: `find:${n}`, name: STATE_FINDS[n], how: `Discover ${n}.`, isFind: true });
-    Game.looks.LOOKS.forEach(l => LIST.push({ id: `find:${n}:${l.id}`, name: THEME_FINDS[l.id](n), how: `Discover ${n} in ${l.name}.`, isFind: true }));
+    Game.looks.LOOKS.forEach((l, i) => LIST.push({ id: `find:${n}:${l.id}`, name: Game.findNames[n][i], how: `Discover ${n} in ${l.name}.`, isFind: true }));
   });
 
   const earned = read(EARNED_KEY) || {}; // { id: { at, date } }
