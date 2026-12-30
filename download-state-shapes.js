@@ -35,33 +35,33 @@ const MX_STATES = [
   "Sonora", "Chihuahua"
 ];
 
+// Public domain: https://www.naturalearthdata.com/about/terms-of-use/
+const NATURAL_EARTH = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson';
+
 // One entry per country. `aliases` maps a name as the game spells it to the
-// name the source data uses, where the two differ.
+// name the source data uses, where the two differ. `country` picks that
+// country's features out of a file covering the whole world. `smooth` is for
+// high-resolution sources, where Douglas-Peucker alone turns the fine wiggle
+// into spiky, jagged outlines — see simplifySmooth().
 const SOURCES = [
   {
-    url: 'https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json',
+    url: 'https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json', // from D3, see CREDITS.md
     names: US_STATES,
     aliases: {}
   },
   {
-    url: 'https://raw.githubusercontent.com/codeforgermany/click_that_hood/main/public/data/canada.geojson',
+    url: NATURAL_EARTH,
+    country: 'Canada',
     names: CA_PROVINCES,
-    aliases: { "Yukon": "Yukon Territory" }
+    smooth: true,
+    aliases: { "Quebec": "Québec" }
   },
   {
-    url: 'https://raw.githubusercontent.com/codeforgermany/click_that_hood/main/public/data/mexico.geojson',
+    url: NATURAL_EARTH,
+    country: 'Mexico',
     names: MX_STATES,
-    // This source is far higher-resolution (up to ~23k points per state)
-    // than the other two, and Douglas-Peucker alone turns that much fine
-    // wiggle into spiky, jagged outlines — see simplifySmooth().
     smooth: true,
-    aliases: {
-      "Mexico City": "Distrito Federal",
-      "State of Mexico": "México",
-      "Michoacán": "Michoacán de Ocampo",
-      "Veracruz": "Veracruz de Ignacio de la Llave",
-      "Coahuila": "Coahuila de Zaragoza"
-    }
+    aliases: { "Mexico City": "Distrito Federal", "State of Mexico": "México" }
   }
 ];
 
@@ -315,7 +315,8 @@ async function run() {
     if (!res.ok) throw new Error(`GeoJSON fetch failed: ${res.status}`);
     const geojson = await res.json();
 
-    const sourceByName = new Map(geojson.features.map((f) => [f.properties.name, f]));
+    const features = geojson.features.filter((f) => !source.country || f.properties.admin === source.country);
+    const sourceByName = new Map(features.map((f) => [f.properties.name, f]));
     const missing = source.names.filter((n) => !sourceByName.has(source.aliases[n] || n));
     if (missing.length) throw new Error(`Missing from source data: ${missing.join(', ')}`);
     source.names.forEach((n) => byName.set(n, sourceByName.get(source.aliases[n] || n)));

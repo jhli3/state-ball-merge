@@ -65,11 +65,10 @@ Designers as listed on each font's Google Fonts page; confirm there before print
 - **poly-decomp** 0.3.0, splits state outlines into convex parts for the physics, MIT License, by Stefan Hedman: https://github.com/schteppe/poly-decomp.js (loaded from jsDelivr)
 
 ## Flags, outlines and music
-- **Flag images** (`assets/`): Wikimedia Commons, fetched by `download-flags.js`, which lists the exact file for each place. Most are public domain. **To check:** each file's page, for any that ask for credit.
+- **Flag images** (`assets/`): Wikimedia Commons, fetched by `download-flags.js`, which lists the exact file for each place. Checked on Commons on December 29, 2026: 94 of the 95 are public domain. Mississippi's is copyrighted but free to use, no credit required: designed by Rocky Vaughn, Sue Anna Joe, Dominique Pugh, Clay Moss, Kara Giles and Micah Whitson, https://commons.wikimedia.org/wiki/File:Flag_of_Mississippi.svg. Most also carry Commons' "insignia" note: separate from copyright, some places have rules about using official symbols.
 - **State and province outlines** (`js/state-shapes.js`): simplified by `download-state-shapes.js` from
-  - U.S.: PublicaMundi MappingAPI, https://github.com/PublicaMundi/MappingAPI
-  - Canada and Mexico: click_that_hood, https://github.com/codeforgermany/click_that_hood
-  - **To check:** the license of each data file.
+  - U.S.: `us-states.json` from D3 by Michael Bostock, BSD 3-Clause License (notice at the end of this file), https://github.com/d3/d3. Downloaded through PublicaMundi MappingAPI, https://github.com/PublicaMundi/MappingAPI, which has no license of its own.
+  - Canada and Mexico: Natural Earth 5.1.2, public domain, https://www.naturalearthdata.com/
 - **Ambient music:** synthesized live in code (`js/audio.js`), nothing to credit outside.
 
 ## Art details per look
@@ -167,3 +166,35 @@ Wikipedia pages, in theme order: License plates, Fair ribbons, Park patches, Sta
 - **California**: [Arroyo Seco Parkway](https://en.wikipedia.org/wiki/Arroyo_Seco_Parkway); [Almond](https://en.wikipedia.org/wiki/Almond); [Hyperion (tree)](https://en.wikipedia.org/wiki/Hyperion_%28tree%29); [Golden Gate Bridge](https://en.wikipedia.org/wiki/Golden_Gate_Bridge); [Flag of California](https://en.wikipedia.org/wiki/Flag_of_California)
 - **Texas**: [Texas State Highway 130](https://en.wikipedia.org/wiki/Texas_State_Highway_130); [Dr Pepper](https://en.wikipedia.org/wiki/Dr_Pepper); [Bracken Cave](https://en.wikipedia.org/wiki/Bracken_Cave); [Battle of the Alamo](https://en.wikipedia.org/wiki/Battle_of_the_Alamo); [Republic of Texas](https://en.wikipedia.org/wiki/Republic_of_Texas)
 - **Alaska**: [Juneau, Alaska](https://en.wikipedia.org/wiki/Juneau,_Alaska); [Alaska State Fair](https://en.wikipedia.org/wiki/Alaska_State_Fair); [Denali](https://en.wikipedia.org/wiki/Denali); [Alaska Purchase](https://en.wikipedia.org/wiki/Alaska_Purchase); [Flag of Alaska](https://en.wikipedia.org/wiki/Flag_of_Alaska)
+
+## D3 license
+For the U.S. state outlines.
+
+```
+Copyright (c) 2012, Michael Bostock
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* The name Michael Bostock may not be used to endorse or promote products
+  derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL MICHAEL BOSTOCK BE LIABLE FOR ANY DIRECT,
+INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
