@@ -208,7 +208,13 @@ Game.screens = (function() {
     step = i;
     render();
     window.scrollTo(0, 0);
-    $('step-title').focus({ preventScroll: true });
+    focusFirstOption();
+  }
+
+  // Each step starts on its first option, for mouse, keys and controller alike
+  function focusFirstOption() {
+    $('step-body').querySelector('button:not(:disabled)').focus({ preventScroll: true });
+    Game.input.followFocus();
   }
 
   function renderGame() {
@@ -285,6 +291,7 @@ Game.screens = (function() {
     step = 0;
     setup.begin();
     show('setup');
+    focusFirstOption();
   }
   function openAwards() { awardsFrom = Game.state.screen; Game.achievements.note('visit'); show('awards'); }
 

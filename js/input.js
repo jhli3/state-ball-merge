@@ -418,11 +418,21 @@ Game.input = (function() {
   function setUsingGamepad(isOn) {
     document.body.classList.toggle('using-gamepad', isOn);
   }
-  window.addEventListener('keydown', () => setUsingGamepad(false), true);
+  // A mouse left resting on a button doesn't count as pointing at it until it
+  // moves again, so the highlight can go to what has focus.
+  function setMouseStill(isStill) {
+    document.body.classList.toggle('mouse-still', isStill);
+  }
+  // For a screen that has just put focus somewhere new
+  function followFocus() {
+    clearGamepadFocus(); // the next poll picks up the focused element
+    setMouseStill(true);
+  }
+  window.addEventListener('keydown', () => { setUsingGamepad(false); setMouseStill(true); }, true);
   window.addEventListener('pointerdown', () => setUsingGamepad(false), true);
   window.addEventListener('pointermove', (e) => {
     // Browsers also send a move when the page scrolls under a still mouse
-    if (e.movementX || e.movementY) setUsingGamepad(false);
+    if (e.movementX || e.movementY) { setUsingGamepad(false); setMouseStill(false); }
   }, true);
 
   window.addEventListener('gamepadconnected', (e) => {
@@ -546,5 +556,5 @@ Game.input = (function() {
 
   requestAnimationFrame(pollGamepad);
 
-  return { currentDropCooldown, cancelHold };
+  return { currentDropCooldown, cancelHold, followFocus };
 })();

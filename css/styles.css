@@ -18,8 +18,6 @@ body[data-look=passport] {
   --on-button: #fffaf0;
   --desk-button: #c8102e;
   --desk-button-edge: #fffaf0;
-  --button-hover: #34598c;
-  --desk-button-hover: #98091f;
   --chip: #fffaf0;
   --font-display: "Zilla Slab", Georgia, serif;
   --font-body: "IBM Plex Sans Condensed", system-ui, sans-serif;
@@ -41,8 +39,6 @@ body[data-look=plate] {
   --on-button: #fbf6e8;
   --desk-button: #2b2b2b;
   --desk-button-edge: #2b2b2b;
-  --button-hover: #505050;
-  --desk-button-hover: #505050;
   --chip: #fbf6e8;
   --font-display: "Oswald", Impact, sans-serif;
   --font-body: "Overpass", system-ui, sans-serif;
@@ -64,8 +60,6 @@ body[data-look=ribbon] {
   --on-button: #ffffff;
   --desk-button: #c8102e;
   --desk-button-edge: #c8102e;
-  --button-hover: #98091f;
-  --desk-button-hover: #98091f;
   --chip: #fffaf0;
   --font-display: "Rye", Georgia, serif;
   --font-body: "Nunito", system-ui, sans-serif;
@@ -87,9 +81,6 @@ body[data-look=patch] {
   --on-button: #ffffff;
   --desk-button: #a34a12;
   --desk-button-edge: #f3e6c8;
-  --page-hover: rgba(0, 0, 0, 0.4); /* light ink, so darken instead */
-  --button-hover: #7a350a;
-  --desk-button-hover: #7a350a;
   --chip: #f3e6c8;
   --font-display: "Patua One", Georgia, serif;
   --font-body: "Karla", system-ui, sans-serif;
@@ -111,8 +102,6 @@ body[data-look=postcard] {
   --on-button: #f1e8d6;
   --desk-button: #3a332b;
   --desk-button-edge: #3a332b;
-  --button-hover: #62564a;
-  --desk-button-hover: #62564a;
   --chip: #f1e8d6;
   --font-display: "Special Elite", "Courier New", monospace;
   --font-body: "Libre Caslon Text", Georgia, serif;
@@ -134,8 +123,6 @@ body[data-look=flags] {
   --on-button: #ffffff;
   --desk-button: #b3202f;
   --desk-button-edge: #b3202f;
-  --button-hover: #85141f;
-  --desk-button-hover: #85141f;
   --chip: #ffffff;
   --font-display: "Baloo 2", "Nunito", sans-serif;
   --font-body: "Nunito", system-ui, sans-serif;
@@ -153,6 +140,8 @@ body[data-look].shared-type {
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 body {
+  --hover: #ffcb3d;
+  --on-hover: #22262e;
   --top: 20px; /* space above each screen */
   margin: 0;
   min-height: 100dvh;
@@ -241,7 +230,6 @@ canvas { display: block; }
 /* Balances the Home button, so the steps sit over the title */
 #setup-screen .bar::after { content: ""; width: 78px; }
 .step-title { color: var(--on-desk); font-size: clamp(28px, 4vw, 40px); text-align: center; margin: 8px 0 20px; }
-.step-title:focus { outline: none; }
 /* Stays in view however long the step is, so the way forward is never hidden */
 .step-nav { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 16px 0; background: linear-gradient(transparent, var(--desk) 14px); }
 .step-nav p { margin-left: auto; color: var(--on-desk); }
@@ -438,20 +426,18 @@ kbd { display: inline-grid; place-items: center; min-width: 32px; height: 32px; 
 .debug-tag button, .debug-tag a { min-height: 0; padding: 2px 4px; border: 0; background: none; color: #fff; font: inherit; text-decoration: underline; }
 
 /* --- Hover --- */
-/* Color only: nothing grows, lifts or gains a shadow.
-   One set of styles for the mouse's :hover and the controller's focus.
-   using-gamepad is set in input.js, so only the one in use shows. */
+/* Color only: nothing grows, lifts or gains a shadow. Gold in every theme, so
+   it never looks like a picked option, which has the theme's own color.
+   One set of styles for the mouse's :hover, the controller's focus, and
+   whatever has focus in Setup while the mouse isn't on a button.
+   using-gamepad and mouse-still are set in input.js, so only one shows. */
 button { transition: background-color 0.12s; }
-button:not(:disabled):is(body.can-hover:not(.using-gamepad) :hover, body:not(.using-gamepad) :active, .using-gamepad .gamepad-focused) { background: color-mix(in srgb, var(--button) 30%, var(--chip)); color: color-mix(in srgb, var(--button) 60%, #000); }
-:is(button.main, .chips button[aria-pressed=true]):is(body.can-hover:not(.using-gamepad) :hover, body:not(.using-gamepad) :active, .using-gamepad .gamepad-focused) { background: var(--button-hover); border-color: var(--button-hover); color: var(--on-button); }
-:is(.play.main, .step-nav .main, .screen .chips button[aria-pressed=true], .look-tabs button[aria-pressed=true]):is(body.can-hover:not(.using-gamepad) :hover, body:not(.using-gamepad) :active, .using-gamepad .gamepad-focused) { background: var(--desk-button-hover); border-color: var(--desk-button-edge); color: var(--on-button); }
-.opt:is(body.can-hover:not(.using-gamepad) :hover, body:not(.using-gamepad) :active, .using-gamepad .gamepad-focused) { background: color-mix(in srgb, var(--button) 24%, #fffdf8); color: #22262e; }
-/* No box of their own, so they get a tint */
-:is(.menu-links button, .progress button, .look-tabs button[aria-pressed=false]):is(body.can-hover:not(.using-gamepad) :hover, body:not(.using-gamepad) :active, .using-gamepad .gamepad-focused) { background: color-mix(in srgb, var(--on-desk) 22%, transparent); color: var(--on-desk); }
+:is(button:not(:disabled), .slot.got, .modal-state-item):is(body.can-hover:not(.using-gamepad, .mouse-still) :hover, body:not(.using-gamepad) :active, .using-gamepad .gamepad-focused, body.can-hover:not(.using-gamepad):is(.mouse-still, :not(:has(button:hover))) :where(#setup-screen) :focus) { background: var(--hover); color: var(--on-hover); }
+.progress button:is(body.can-hover:not(.using-gamepad, .mouse-still) :hover, body:not(.using-gamepad) :active, .using-gamepad .gamepad-focused, body.can-hover:not(.using-gamepad):is(.mouse-still, :not(:has(button:hover))) :where(#setup-screen) :focus) i { background: var(--on-hover); border-color: var(--on-hover); color: var(--hover); }
+/* Picked ones keep a frame in the theme's color, so you can still tell them apart */
+:is(.chips, .look-tabs) button[aria-pressed=true]:is(body.can-hover:not(.using-gamepad, .mouse-still) :hover, body:not(.using-gamepad) :active, .using-gamepad .gamepad-focused, body.can-hover:not(.using-gamepad):is(.mouse-still, :not(:has(button:hover))) :where(#setup-screen) :focus) { box-shadow: inset 0 0 0 3px var(--desk-button); }
 /* Pieces still to find can't be opened, so only a controller marks them */
-:is(button.citem:is(body.can-hover:not(.using-gamepad) :hover, body:not(.using-gamepad) :active, .using-gamepad .gamepad-focused), .using-gamepad .citem.gamepad-focused) { background: var(--page-hover, color-mix(in srgb, var(--page-ink) 28%, transparent)); color: var(--page-ink); }
-.slot.got:is(body.can-hover:not(.using-gamepad) :hover, body:not(.using-gamepad) :active, .using-gamepad .gamepad-focused) { background: var(--page-hover, color-mix(in srgb, var(--page-ink) 28%, transparent)); }
-.modal-state-item:is(body.can-hover:not(.using-gamepad) :hover, body:not(.using-gamepad) :active, .using-gamepad .gamepad-focused) { background: color-mix(in srgb, var(--button) 25%, var(--chip)); }
+.using-gamepad .citem.gamepad-focused { background: var(--hover); color: var(--on-hover); }
 .credits a:hover { text-decoration-thickness: 2px; }
 
 /* --- Per-look details --- */
